@@ -148,11 +148,12 @@ cd projects/02-rag-qa-capstone/backend && pytest
 
 ## Git
 
-- Repo initialised on `main`; first commit is the whole course site + both capstones (72 files).
+- On `main`; hosted at https://github.com/luistengonciang/ai-engineering-intensive (`origin`).
+  It is a public portfolio repo — GitHub Actions runs on every push and PR, so a red build
+  is visible to anyone. Do not push work that fails `pytest` or the `node --check` lint.
 - The root `.gitignore` exists for a reason: a backend `.venv` under `projects/` can run to
   **200+ MB of macOS-compiled wheels**. Never `git add -f` a virtualenv, `node_modules`,
   `model.pkl`, or `*.bak`. Check `git status` before staging broadly.
-- No remote is configured yet. It is intended to be pushed to GitHub as a portfolio repo.
 - The working folder lives under a path containing spaces and commas — quote paths in shell
   commands.
 - When you add a project, lab, or notable finding, add a dated entry to `PROJECT_LOG.md`

@@ -2,6 +2,9 @@
 
 A rigorous, interactive, source-grounded course on **Machine Learning, Deep Learning, Time Series, and AI Engineering** — expanded from a 14-day syllabus into a full data-driven website, two deployable capstone applications, and a growing set of hands-on labs.
 
+[![CI](https://github.com/luistengonciang/ai-engineering-intensive/actions/workflows/ci.yml/badge.svg)](https://github.com/luistengonciang/ai-engineering-intensive/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Built by **Luis Tengonciang** — Ateneo de Manila University.
 
 ## Quick links
@@ -26,7 +29,13 @@ Built by **Luis Tengonciang** — Ateneo de Manila University.
 
 ## Open the course
 
-Open **`site/index.html`** in any modern browser. That's it — no build step, no server required (though any static server works too).
+Clone the repo, then open the site — no build step, no server required (though any static server works too):
+
+```bash
+git clone https://github.com/luistengonciang/ai-engineering-intensive.git
+```
+
+Then open **`site/index.html`** in any modern browser.
 
 ## What's inside
 
