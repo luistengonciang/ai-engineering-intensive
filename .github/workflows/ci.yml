@@ -69,6 +69,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check core JS files parse
         run: |
-          node --check visuals.js
-          node --check course-data.js
-          node --check projects-data.js
+          node --check site/visuals.js
+          node --check site/course-data.js
+          node --check site/projects-data.js

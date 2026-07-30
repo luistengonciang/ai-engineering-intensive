@@ -8,7 +8,7 @@ Built by **Luis Tengonciang** — Ateneo de Manila University.
 
 | | |
 |---|---|
-| 🌐 **Course site** | Open [`index.html`](index.html) in any browser — no build step, no server |
+| 🌐 **Course site** | Open [`site/index.html`](site/index.html) in any browser — no build step, no server |
 | 🚀 **Projects** | [`projects/`](projects/) — two runnable, deployable capstones (FastAPI + Next.js forecasting, RAG document Q&A) |
 | 🧪 **Labs** | [`labs/`](labs/) — smaller hands-on exercises, one folder per module |
 | 📓 **Project log** | [`PROJECT_LOG.md`](PROJECT_LOG.md) — dated record of everything built and learned here |
@@ -26,15 +26,15 @@ Built by **Luis Tengonciang** — Ateneo de Manila University.
 
 ## Open the course
 
-Open **`index.html`** in any modern browser. That's it — no build step, no server required (though any static server works too).
+Open **`site/index.html`** in any modern browser. That's it — no build step, no server required (though any static server works too).
 
 ## What's inside
 
 - **18 modules across 6 tracks** — ML Foundations → Deep Learning → Time Series → AI Engineering → Capstone → **Advanced Topics** (Bayesian ML, Reinforcement Learning, Generative Models, LLM Agents).
 - **64 lessons** with intuition, the underlying math (rendered with MathJax), and real code.
 - **18 interactive code playgrounds** — real Python (NumPy / SciPy / scikit-learn / **matplotlib**) that runs *in your browser* via [Pyodide](https://pyodide.org/). Several render live plots. Edit it, run it, break it.
-- **A PyTorch tutorial** (`pytorch.html`) — a twelve-chapter written tutorial (tensors, broadcasting, autograd, `nn.Module`, `DataLoader`, the training loop, checkpointing, GPU memory) plus four paired panels on `visualize-pytorch.html`.
-- **An animated visualiser** — **26 interactive panels** across six topics, each on its own page and all gathered on the hub (`visualize.html`):
+- **A PyTorch tutorial** (`site/pytorch.html`) — a twelve-chapter written tutorial (tensors, broadcasting, autograd, `nn.Module`, `DataLoader`, the training loop, checkpointing, GPU memory) plus four paired panels on `site/visualize-pytorch.html`.
+- **An animated visualiser** — **26 interactive panels** across six topics, each on its own page and all gathered on the hub (`site/visualize.html`):
   - *Neural networks (Days 2–3)* — a live neuron, an animated forward pass printing its own matrix arithmetic, an activation/derivative explorer, a loss inspector, backpropagation step by step with the full chain-rule derivation, and a training laboratory that trains a real MLP in-browser on five toy datasets.
   - *PyTorch* — shape broadcasting, an autograd tape recorded and replayed, what `nn.Module` actually registers, and what each line of the training loop owns.
   - *Convolutional networks (Day 4)* — a kernel crawling across an image with the dot product spelled out term by term, a shape and receptive-field calculator, max/average pooling with gradient routing, and a filter bank producing many feature maps.
@@ -43,10 +43,10 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
   - *Forecasting at scale (Days 8–9)* — a sliding window turning a series into a supervised design matrix, time-aware backtesting versus random K-fold, direct/recursive/multi-output multi-step strategies, and how Chronos and TimesFM tokenize numbers.
 
   Every number on screen is computed live and checked against independent references: convolution, pooling, softmax, attention, the receptive-field recursion, ACF/PACF (Durbin–Levinson against a direct Yule–Walker solve, plus convergence to theoretical values), differencing, quantisation bounds, forecast-interval growth, and both backpropagation implementations (gradient-checked against central differences, worst relative error &lt; 1e-7).
-- **A project ladder** (`projects.html`) — **eight portfolio projects** escalating from a clean tabular baseline to a deployed, monitored system, each built around one differentiator that survives a technical interview. Every project ships with a real, link-checked public dataset (licence noted), an objectives list, a checkable milestone plan (71 milestones total), starter code, a three-level done-ness rubric, common failure modes, and a **resume-bullet generator** — type in your actual numbers and the bullets rewrite themselves, with unfilled metrics highlighted so you never ship a bullet without a number. Three suggested sequencings (shortest credible path, research-leaning, AI-engineering-leaning) sit above the ladder.
+- **A project ladder** (`site/projects.html`) — **eight portfolio projects** escalating from a clean tabular baseline to a deployed, monitored system, each built around one differentiator that survives a technical interview. Every project ships with a real, link-checked public dataset (licence noted), an objectives list, a checkable milestone plan (71 milestones total), starter code, a three-level done-ness rubric, common failure modes, and a **resume-bullet generator** — type in your actual numbers and the bullets rewrite themselves, with unfilled metrics highlighted so you never ship a bullet without a number. Three suggested sequencings (shortest credible path, research-leaning, AI-engineering-leaning) sit above the ladder.
 - **72 quiz questions** with instant feedback and explanations.
-- **Spaced-repetition flashcards** (`flashcards.html`) auto-built from every quiz — a Leitner schedule brings hard cards back sooner.
-- **A comprehensive final exam** (`exam.html`) — 25 questions across all tracks, shuffled each attempt, scored with a per-track breakdown.
+- **Spaced-repetition flashcards** (`site/flashcards.html`) auto-built from every quiz — a Leitner schedule brings hard cards back sooner.
+- **A comprehensive final exam** (`site/exam.html`) — 25 questions across all tracks, shuffled each attempt, scored with a per-track breakdown.
 - **Per-module notes** and **progress export/import** (JSON — modules, notes, flashcards, and project milestones) so your work survives a browser wipe.
 - **Per-module assignments with rubrics**, built into the site itself (distinct from the repo-level `labs/` below, which holds completed exercises).
 - **110+ primary-source references** — research papers (Attention Is All You Need, ResNet, Adam, LoRA, Chronos, TimesFM, Moirai, RAG, DQN, PPO, VAE, GAN, Diffusion, ReAct…), canonical textbooks (ISLR, ESL, Goodfellow, Hyndman's *FPP3*, Sutton & Barto, Gelman's *BDA*), and official docs.
@@ -58,10 +58,11 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 
 ```
 .
-├── index.html, module.html/js, course-data.js, course.css   the course site (this README's "Files" table below)
-├── visualize*.html, visuals.js, visualize-page.js            the animated visualiser
-├── pytorch.html, pytorch-tutorial.js                         the PyTorch tutorial
-├── flashcards.*, exam.*, projects.html/js/-data.js           flashcards, exam, project ladder
+├── site/                 the course site — open site/index.html (this README's "Files" table below)
+│   ├── index.html, module.html/js, course-data.js, course.css
+│   ├── visualize*.html, visuals.js, visualize-page.js         the animated visualiser
+│   ├── pytorch.html, pytorch-tutorial.js                      the PyTorch tutorial
+│   └── flashcards.*, exam.*, projects.html/js/-data.js        flashcards, exam, project ladder
 │
 ├── projects/            runnable, deployable portfolio projects (see projects/README.md)
 │   ├── 01-forecasting-capstone/
@@ -75,6 +76,8 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 ```
 
 ## Files
+
+All paths below are relative to `site/`.
 
 | File | Role |
 |------|------|
@@ -100,17 +103,17 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 
 ## Extending it
 
-Everything lives in `course-data.js` as a plain array of module objects. Add a lesson, a quiz question, or a whole new module by editing that one file — the engine renders it automatically. Playground code should be self-contained Python using only packages Pyodide provides (numpy, scipy, scikit-learn, pandas).
+Everything lives in `site/course-data.js` as a plain array of module objects. Add a lesson, a quiz question, or a whole new module by editing that one file — the engine renders it automatically. Playground code should be self-contained Python using only packages Pyodide provides (numpy, scipy, scikit-learn, pandas).
 
 ### The project ladder
 
-Projects live in the `PROJECTS` array in `projects-data.js`. Each entry needs a `dataset` and `alt` (name, url, size, license, note), `objectives`, `milestones` (plain strings — the checklist is generated), `starter.code`, a three-row `rubric`, `metrics` (key/label/placeholder), and `bullets` written with `{key}` placeholders that must resolve against those metric keys. `PROJECT_PATHS` at the bottom defines the suggested sequencings. A deep link like `projects.html#p4-load-forecasting` opens and scrolls to that project.
+Projects live in the `PROJECTS` array in `site/projects-data.js`. Each entry needs a `dataset` and `alt` (name, url, size, license, note), `objectives`, `milestones` (plain strings — the checklist is generated), `starter.code`, a three-row `rubric`, `metrics` (key/label/placeholder), and `bullets` written with `{key}` placeholders that must resolve against those metric keys. `PROJECT_PATHS` at the bottom defines the suggested sequencings. A deep link like `projects.html#p4-load-forecasting` opens and scrolls to that project.
 
 ### The visualiser
 
-Panels live in the `REG` object in `visuals.js`; topics (which panels appear on which page) live in `TOPICS` just below it. Panels initialise lazily the first time they are opened, and any page accepts a deep link — `visualize-cnns.html#pooling` opens and scrolls to that panel.
+Panels live in the `REG` object in `site/visuals.js`; topics (which panels appear on which page) live in `TOPICS` just below it. Panels initialise lazily the first time they are opened, and any page accepts a deep link — `visualize-cnns.html#pooling` opens and scrolls to that panel.
 
-| Topic | Page | Panel ids |
+| Topic | Page (under `site/`) | Panel ids |
 |-------|------|-----------|
 | `neural-networks` | `visualize-neural-networks.html` | `neuron`, `forward`, `activations`, `loss`, `backprop`, `trainlab` |
 | `pytorch` | `visualize-pytorch.html` | `torchtensor`, `autograd`, `torchmodule`, `trainloop` |

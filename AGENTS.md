@@ -6,9 +6,9 @@ Guidance for coding agents working in this repository.
 
 A self-contained, static, interactive course site on ML / Deep Learning / Time Series /
 AI Engineering, plus two runnable capstone applications (`projects/`) and a growing set of
-hands-on labs (`labs/`). **No build step, no bundler, no package manager at the root.** You
-open `index.html` in a browser and it works. Keep it that way — do not introduce a framework,
-a build pipeline, or a `package.json` at the repo root without being asked.
+hands-on labs (`labs/`). **No build step, no bundler, no package manager anywhere in the
+repo.** You open `site/index.html` in a browser and it works. Keep it that way — do not
+introduce a framework, a build pipeline, or a `package.json` without being asked.
 
 Everything is vanilla ES5-flavoured JavaScript, plain CSS custom properties, and hand-written
 HTML. External dependencies are loaded from CDN in `<head>` (MathJax for equations, Pyodide
@@ -17,21 +17,22 @@ for the in-browser Python playgrounds).
 ## Layout
 
 ```
-index.html               curriculum home; reads course-data.js
-module.html + module.js  renders one module (?id=…): lessons, MathJax, Pyodide, quiz, progress
-course-data.js           THE curriculum: TRACKS, COURSE_META, COURSE_MODULES[]
-course.css               all styling; every colour is a CSS variable, light + dark
+site/                     the course site itself — everything below is under this folder
+  index.html               curriculum home; reads course-data.js
+  module.html + module.js  renders one module (?id=…): lessons, MathJax, Pyodide, quiz, progress
+  course-data.js           THE curriculum: TRACKS, COURSE_META, COURSE_MODULES[]
+  course.css               all styling; every colour is a CSS variable, light + dark
 
-visualize.html           hub — every topic
-visualize-<topic>.html   one page per topic (neural-networks, pytorch, cnns,
-                         transformers, time-series, forecasting)
-visualize-page.js        shared bootstrap for those pages
-visuals.js               ~6k lines: all 26 animation panels (the heart of the repo)
+  visualize.html           hub — every topic
+  visualize-<topic>.html   one page per topic (neural-networks, pytorch, cnns,
+                           transformers, time-series, forecasting)
+  visualize-page.js        shared bootstrap for those pages
+  visuals.js               ~6k lines: all 26 animation panels (the heart of the repo)
 
-projects.html/.js/-data.js   project ladder + resume-bullet generator
-flashcards.html/.js          spaced repetition, auto-built from quiz questions
-exam.html/.js                final exam
-pytorch.html + pytorch-tutorial.js
+  projects.html/.js/-data.js   project ladder + resume-bullet generator
+  flashcards.html/.js          spaced repetition, auto-built from quiz questions
+  exam.html/.js                final exam
+  pytorch.html + pytorch-tutorial.js
 
 projects/                        runnable, deployable portfolio projects (see projects/README.md)
   01-forecasting-capstone/       FastAPI + Next.js forecasting service, RAG, drift monitoring, CI
@@ -40,8 +41,9 @@ projects/                        runnable, deployable portfolio projects (see pr
 labs/                     smaller hands-on exercises, one folder per module (see labs/README.md)
 
 legacy/                   LEGACY. generate_course.py generated day01_*.html … day14_*.html;
-                          superseded by course-data.js + module.html. Not linked from
-                          index.html. Do not extend these; do not delete them without asking.
+                          superseded by site/course-data.js + site/module.html. Not linked
+                          from site/index.html. Do not extend these; do not delete them
+                          without asking.
 
 PROJECT_LOG.md            dated log of every project/lab/finding added to this repo — add an
                           entry here whenever you finish one (see the template in that file)
@@ -120,7 +122,7 @@ If you change a formula, the display changes with it — that is the point of th
 There is no test runner at the root. Verify JS changes like this:
 
 ```bash
-node --check visuals.js          # syntax
+node --check site/visuals.js          # syntax
 ```
 
 For behavioural checks, `visuals.js` can be driven headlessly under jsdom with a stubbed
@@ -159,9 +161,9 @@ cd projects/02-rag-qa-capstone/backend && pytest
 
 ## Things that will bite you
 
-- **`visuals.js` is ~360 KB.** Do not read it whole; grep for the `REG.<id>` banner and read
-  that range. There is a `visuals.js.bak` next to it — it is gitignored and stale; never edit
-  or restore it without being asked.
+- **`site/visuals.js` is ~360 KB.** Do not read it whole; grep for the `REG.<id>` banner and
+  read that range. There is a `site/visuals.js.bak` next to it — it is gitignored and stale;
+  never edit or restore it without being asked.
 - **`pal()` must be called inside `draw()`.** Caching it breaks the theme toggle silently.
 - **Panel `<pre>` panels are `white-space: pre`** with `max-height: 460px; overflow: auto`.
   Keep monospace table lines under ~46 characters or they scroll horizontally. Build columns
@@ -170,5 +172,6 @@ cd projects/02-rag-qa-capstone/backend && pytest
 - **`slot`/label collision.** Panels that lay out a variable number of blocks across the canvas
   width must degrade: hide labels when the per-item width drops, and use `fitText` rather than
   `txt` for anything user-parameterised.
-- The course content in `course-data.js` cites primary sources (papers, textbooks, official
-  docs). If you add or edit a lesson, cite a real source; do not invent citations or numbers.
+- The course content in `site/course-data.js` cites primary sources (papers, textbooks,
+  official docs). If you add or edit a lesson, cite a real source; do not invent citations or
+  numbers.
