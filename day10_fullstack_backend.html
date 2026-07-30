@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 10 — Backend Fundamentals: FastAPI &amp; Model Serving</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#059669">Full-Stack AI · Day 10/14</span>
+  <h1>Backend Fundamentals: FastAPI &amp; Model Serving</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Understand why FastAPI is the default Python backend choice for AI apps in 2026.</li>
+<li>Build request/response validation with Pydantic.</li>
+<li>Serve a trained model (from Day 6 or Day 8-9) behind a prediction endpoint.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>Why FastAPI</h3>
+<p>FastAPI gives you async support (handle many concurrent requests without blocking), automatic interactive docs (Swagger UI at <code>/docs</code>, generated from your type hints), and Pydantic-based request/response validation &mdash; you define a schema once and get validation, serialization, and documentation for free.</p>
+<h3>Building endpoints</h3>
+<p>Define request/response shapes as Pydantic models; FastAPI validates incoming JSON against them automatically and returns a clear 422 error if it doesn't match &mdash; you don't hand-write validation logic.</p>
+<pre><code>from fastapi import FastAPI
+from pydantic import BaseModel
+import torch
+
+app = FastAPI()
+model = torch.load("models/best_model.pt")
+model.eval()
+
+class PredictRequest(BaseModel):
+    features: list[float]
+
+class PredictResponse(BaseModel):
+    prediction: float
+    confidence: float
+
+@app.post("/predict", response_model=PredictResponse)
+async def predict(req: PredictRequest):
+    x = torch.tensor(req.features).unsqueeze(0)
+    with torch.no_grad():
+        logits = model(x)
+        prob = torch.softmax(logits, dim=-1)
+    return PredictResponse(prediction=prob.argmax().item(), confidence=prob.max().item())</code></pre>
+<h3>Loading models efficiently</h3>
+<p>Load the model once at startup (module-level or via a FastAPI <code>lifespan</code>/startup event), never inside the request handler &mdash; reloading a model per-request is a common and costly mistake.</p>
+<h3>Concurrency basics</h3>
+<p><code>async def</code> endpoints let FastAPI handle other requests while one is waiting on I/O (e.g. a database call or an external API request). Pure CPU-bound work (like a forward pass on CPU) doesn't benefit from <code>async</code> by itself &mdash; for real concurrency under CPU-bound load you'd run multiple worker processes (e.g. via <code>uvicorn --workers</code>) or offload heavy work to a background task/queue.</p>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Wrap a model you already trained in a FastAPI service.</p><ol><li>Load one of your Day 6, 8, or 9 trained models (or a simple sklearn model if that's easier) at app startup.</li>
+<li>Define Pydantic request/response models matching its actual inputs/outputs.</li>
+<li>Implement a <code>/predict</code> endpoint and test it via the auto-generated <code>/docs</code> page.</li>
+<li>Add a <code>/health</code> endpoint that returns <code>{'status': 'ok'}</code> &mdash; you'll want this for Day 13's deployment step.</li>
+<li>Test error handling: send malformed input and confirm you get a clear validation error, not a raw stack trace.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Where should you load your ML model in a FastAPI app?</p>
+  <div class="options"><button class="opt" data-idx="0">Inside every request handler, for freshness</button>
+<button class="opt" data-idx="1">Once at startup, reused across requests</button>
+<button class="opt" data-idx="2">Never &amp;mdash; load it client-side instead</button>
+<button class="opt" data-idx="3">Inside the Pydantic model definition</button></div>
+  <p class="explain">Loading per-request is slow and wasteful; load once at startup and reuse the in-memory model across all requests.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What does defining a Pydantic &lt;code&gt;BaseModel&lt;/code&gt; for your request body give you automatically?</p>
+  <div class="options"><button class="opt" data-idx="0">Nothing extra, it's just documentation</button>
+<button class="opt" data-idx="1">Input validation, serialization, and inclusion in the auto-generated OpenAPI docs</button>
+<button class="opt" data-idx="2">A trained ML model</button>
+<button class="opt" data-idx="3">A database connection</button></div>
+  <p class="explain">FastAPI uses the Pydantic schema to validate incoming requests, serialize responses, and generate interactive docs &amp;mdash; all from one type-hinted class.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Does marking an endpoint &lt;code&gt;async def&lt;/code&gt; automatically make a CPU-bound model's forward pass faster?</p>
+  <div class="options"><button class="opt" data-idx="0">Yes, always</button>
+<button class="opt" data-idx="1">Not by itself &amp;mdash; async helps with I/O-bound waiting; CPU-bound work needs multiple workers/processes or offloading to see concurrency benefits</button>
+<button class="opt" data-idx="2">Only for GET requests</button>
+<button class="opt" data-idx="3">Only if you use Pydantic</button></div>
+  <p class="explain">Async concurrency shines when you're waiting on I/O (DB, network); pure CPU work still blocks the event loop unless handled with multiple worker processes or a task queue.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://fastapi.tiangolo.com/" target="_blank" rel="noopener">FastAPI official docs</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day09_time_series_foundation_models.html">&larr; Previous</a>
+    <a href="day11_fullstack_llm_rag.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

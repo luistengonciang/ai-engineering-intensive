@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 9 — Foundation Models &amp; Zero-Shot Forecasting</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#7c3aed">Time Series · Day 9/14</span>
+  <h1>Foundation Models &amp; Zero-Shot Forecasting</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Understand what a time series foundation model is and why zero-shot forecasting is now viable.</li>
+<li>Know the current landscape: TimesFM, Chronos, Moirai, Lag-Llama, TimeGPT.</li>
+<li>Judge when a foundation model beats training your own, and when it doesn't.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>What 'foundation model' means for time series</h3>
+<p>Just as LLMs are pretrained on huge amounts of text, time series foundation models are pretrained on massive, heterogeneous collections of series across many domains, then applied to a new series with little or no additional training &mdash; <b>zero-shot</b> or <b>few-shot</b> forecasting. This is a genuinely new capability: previously, every new series needed its own trained model.</p>
+<h3>The 2026 landscape</h3>
+<p><b>TimesFM</b> (Google Research) and <b>Chronos</b> (AWS Labs) are open-weight foundation models you can run yourself via Hugging Face. <b>Moirai</b> (Salesforce) targets universal, any-frequency forecasting. <b>Lag-Llama</b> applies a LLaMA-style transformer to time series. <b>TimeGPT</b> (Nixtla) is a hosted API-based foundation model, with newer TimeGPT-2 variants aimed at enterprise-grade accuracy. None of these replace Day 7-8's methods outright &mdash; they're a new tool in the same toolbox.</p>
+<h3>When to reach for a foundation model</h3>
+<p>Great for: <b>cold-start</b> problems (a brand-new series with little history), fast baselines before investing in a custom model, and series where retraining a model per-series would be too costly. Weaker for: series with unusual, domain-specific dynamics not well represented in pretraining data, or when you need every last bit of accuracy and have enough data/time to train a bespoke model (Day 7-8's methods, properly tuned, often still win on accuracy for well-understood domains).</p>
+<h3>Practical usage</h3>
+<p>Zero-shot inference is often just: load the pretrained model, feed your series' recent history, get a forecast &mdash; no training loop at all.</p>
+<pre><code># Chronos (open weights, via Hugging Face)
+from chronos import ChronosPipeline
+import torch
+
+pipeline = ChronosPipeline.from_pretrained("amazon/chronos-t5-small", torch_dtype=torch.bfloat16)
+context = torch.tensor(your_series_recent_values)
+forecast = pipeline.predict(context, prediction_length=14)  # zero-shot, no training
+
+# TimeGPT (Nixtla hosted API)
+from nixtla import NixtlaClient
+nixtla_client = NixtlaClient(api_key="YOUR_KEY")
+fcst = nixtla_client.forecast(df=df, h=14, freq="D")</code></pre>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Add a zero-shot baseline to your Day 7-8 comparison table and reflect on the tradeoffs.</p><ol><li>Run Chronos (or TimeGPT if you have API access) zero-shot on the same held-out window from Day 7-8.</li>
+<li>Add it to your comparison table: AutoARIMA vs. LightGBM vs. N-BEATS vs. zero-shot foundation model, all scored with MASE.</li>
+<li>Time how long each approach took from 'raw data' to 'forecast' &mdash; the foundation model's setup time is usually dramatically shorter.</li>
+<li>Write 3-4 sentences: for a brand-new series arriving tomorrow with only 2 weeks of history, which approach would you reach for first, and why?</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What capability do time series foundation models newly unlock compared to Day 7-8's approaches?</p>
+  <div class="options"><button class="opt" data-idx="0">Higher accuracy in all cases, guaranteed</button>
+<button class="opt" data-idx="1">Zero-shot or few-shot forecasting on a brand-new series without training a model on it first</button>
+<button class="opt" data-idx="2">The ability to forecast without any historical data at all</button>
+<button class="opt" data-idx="3">Automatic feature engineering for LightGBM</button></div>
+  <p class="explain">The key new capability is skipping per-series training entirely via pretraining on massive, diverse series collections.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">A foundation model is most likely to be the wrong choice when:</p>
+  <div class="options"><button class="opt" data-idx="0">You have a brand-new series with almost no history</button>
+<button class="opt" data-idx="1">You need maximum possible accuracy on a well-understood domain and have time/data to train a bespoke model</button>
+<button class="opt" data-idx="2">You want a fast baseline</button>
+<button class="opt" data-idx="3">You want to avoid training a model per series</button></div>
+  <p class="explain">Bespoke, well-tuned models (classical or trained DL/ML) often still edge out zero-shot foundation models when you have the data and time to build them properly.</p>
+</div>
+
+<div class="quiz-q" data-correct="2">
+  <p class="q-text">Which of these is a hosted API-based time series foundation model rather than an open-weights model you run yourself?</p>
+  <div class="options"><button class="opt" data-idx="0">Chronos</button>
+<button class="opt" data-idx="1">TimesFM</button>
+<button class="opt" data-idx="2">TimeGPT (Nixtla)</button>
+<button class="opt" data-idx="3">Moirai</button></div>
+  <p class="explain">TimeGPT is offered as a hosted API by Nixtla; Chronos, TimesFM, and Moirai ship open weights you can run locally via Hugging Face.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://huggingface.co/amazon/chronos-t5-small" target="_blank" rel="noopener">Chronos (Amazon) on Hugging Face</a></li>
+<li><a href="https://www.nixtla.io/" target="_blank" rel="noopener">Nixtla TimeGPT overview</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day08_time_series_ml_dl.html">&larr; Previous</a>
+    <a href="day10_fullstack_backend.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

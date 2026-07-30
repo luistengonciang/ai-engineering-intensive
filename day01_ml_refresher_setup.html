@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 1 — Core ML Refresher &amp; Environment Setup</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#64748b">Foundations · Day 1/14</span>
+  <h1>Core ML Refresher &amp; Environment Setup</h1>
+  <div class="meta">Estimated time: 4-6 hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Refresh the ML concepts you'll lean on for the next 13 days: bias-variance, regularization, evaluation.</li>
+<li>Understand why/when deep learning earns its extra complexity over classical ML.</li>
+<li>Set up a working toolchain for DL, time series, and full-stack AI development.</li>
+<li>Create a repo structure you'll reuse for every exercise in this sprint.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>ML in 30 minutes</h3>
+<p>You already know the basics, so treat this as a compression pass, not a first pass. <b>Bias-variance tradeoff</b>: high bias underfits (model too simple to capture the pattern), high variance overfits (model memorizes noise in training data and fails to generalize). Everything you do &mdash; regularization, more data, simpler models &mdash; is trading one against the other.</p>
+<p><b>Train/val/test split</b> exists so you get an honest read on generalization: train to fit, validation to tune hyperparameters and pick the best model, test exactly once at the end to report a number you trust. <b>Cross-validation</b> (k-fold) is the same idea, repeated, when data is scarce.</p>
+<p><b>Regularization</b> (L1/L2 penalties, dropout later in DL, early stopping) fights variance by discouraging the model from relying too heavily on any single feature or weight.</p>
+<p><b>Metrics</b>: classification leans on precision/recall/F1 (especially with class imbalance) and AUC; regression leans on RMSE/MAE. Pick the metric that matches the cost of being wrong in your actual problem, not the one that's easiest to compute.</p>
+<h3>Why deep learning over classical ML</h3>
+<p>Classical ML (linear models, trees, gradient boosting) relies on you engineering good features. It plateaus when the raw signal is unstructured &mdash; pixels, raw audio, free text, long sequences &mdash; because hand-crafted features can't capture that complexity efficiently.</p>
+<p>Deep learning trades feature engineering for <b>representation learning</b>: stacked layers learn their own useful features directly from raw data, given enough data and compute. That's the whole pitch for the next 6 days.</p>
+<h3>Environment setup</h3>
+<p>Set up once, reuse for the whole sprint. Run these in a fresh virtual environment.</p>
+<pre><code># Python environment
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+
+# Deep learning
+pip install torch torchvision torchaudio
+pip install transformers datasets accelerate   # for Day 4-5 transfer learning
+
+# Time series (Nixtla ecosystem)
+pip install statsforecast mlforecast neuralforecast
+pip install lightgbm pandas numpy matplotlib
+
+# Full-stack backend
+pip install fastapi uvicorn[standard] pydantic
+
+# Frontend (run separately, needs Node.js installed)
+npx create-next-app@latest ai-sprint-frontend --typescript --tailwind --app
+
+# Optional: containerization for Day 13
+# Install Docker Desktop separately if you don't have it
+</code></pre>
+<h3>Repo structure for the sprint</h3>
+<p>Use one repo for everything so the Day 14 capstone can pull pieces from every prior day without hunting across folders.</p>
+<pre><code>ai-sprint/
+├── notebooks/        # Day 1-9 experiments (DL + time series)
+├── data/             # datasets you download
+├── models/           # saved checkpoints (.pt files, forecaster artifacts)
+├── api/              # FastAPI backend (Day 10+)
+├── frontend/         # Next.js app (Day 12+)
+├── README.md         # running log of what you built each day
+</code></pre>
+<h3>How to use Claude Code for the daily exercises</h3>
+<p>Each day's exercise is meant to be done hands-on in Claude Code, not just read. A good pattern: describe the exercise goal to Claude, ask it to enter Plan Mode first if the task touches multiple files, then implement together and ask Claude to explain any line you don't understand before moving on &mdash; the point of these two weeks is that you understand it, not just that it runs.</p>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Set up the sprint repo and verify every tool in your stack works before Day 2.</p><ol><li>Create the <code>ai-sprint/</code> folder structure shown above.</li>
+<li>Activate a virtualenv and install the Deep Learning + Time Series + FastAPI packages listed.</li>
+<li>Verify PyTorch: run <code>python -c "import torch; print(torch.__version__, torch.cuda.is_available())"</code>.</li>
+<li>Verify statsforecast: run a 3-line script that fits <code>AutoARIMA</code> on a toy series (e.g. <code>np.sin</code> + noise) and prints a forecast.</li>
+<li>Verify FastAPI: create a one-endpoint <code>hello world</code> app and confirm <code>/docs</code> loads in your browser.</li>
+<li>Scaffold the Next.js frontend with <code>create-next-app</code> and confirm the dev server runs.</li>
+<li>Start a <code>README.md</code> with a running log &mdash; add today's entry: what you set up, any install issues you hit and how you fixed them.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">A model gets 99% training accuracy but 60% validation accuracy. This is a symptom of:</p>
+  <div class="options"><button class="opt" data-idx="0">High bias (underfitting)</button>
+<button class="opt" data-idx="1">High variance (overfitting)</button>
+<button class="opt" data-idx="2">A broken evaluation metric</button>
+<button class="opt" data-idx="3">Insufficient model capacity</button></div>
+  <p class="explain">Large train/val gap is the classic overfitting signature: the model memorized training data instead of learning generalizable patterns.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why do you need a separate test set in addition to a validation set?</p>
+  <div class="options"><button class="opt" data-idx="0">Test sets train faster</button>
+<button class="opt" data-idx="1">The validation set gets implicitly 'used up' by tuning decisions, so it's no longer an unbiased estimate of generalization</button>
+<button class="opt" data-idx="2">You don't &amp;mdash; validation is enough</button>
+<button class="opt" data-idx="3">Test sets are only needed for deep learning</button></div>
+  <p class="explain">Every time you pick a hyperparameter based on validation performance, you leak a little information from it into your model choices. The test set, touched exactly once, gives an honest final number.</p>
+</div>
+
+<div class="quiz-q" data-correct="0">
+  <p class="q-text">What is the main thing deep learning buys you over classical ML on the same tabular dataset with few features?</p>
+  <div class="options"><button class="opt" data-idx="0">Usually nothing much &amp;mdash; gradient boosting often wins on small tabular data</button>
+<button class="opt" data-idx="1">Always better accuracy</button>
+<button class="opt" data-idx="2">Faster training</button>
+<button class="opt" data-idx="3">No need for validation data</button></div>
+  <p class="explain">DL's edge is representation learning on unstructured, high-dimensional data (images, text, audio, long sequences). On small structured tabular data, gradient boosting (LightGBM/XGBoost) is frequently the stronger and cheaper choice.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Regularization techniques like L2 penalty or dropout primarily address:</p>
+  <div class="options"><button class="opt" data-idx="0">High bias</button>
+<button class="opt" data-idx="1">High variance</button>
+<button class="opt" data-idx="2">Slow training speed</button>
+<button class="opt" data-idx="3">Data leakage</button></div>
+  <p class="explain">Regularization constrains model flexibility so it relies less on noise-fitting, directly targeting variance/overfitting.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener">PyTorch installation guide</a></li>
+<li><a href="https://nixtlaverse.nixtla.io/statsforecast/index.html" target="_blank" rel="noopener">Nixtla statsforecast docs</a></li>
+<li><a href="https://fastapi.tiangolo.com/tutorial/" target="_blank" rel="noopener">FastAPI official tutorial</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary disabled" href="#">&larr; Previous</a>
+    <a href="day02_03_deep_learning_foundations.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Run the whole stack: `docker compose up --build`
+# backend -> http://localhost:8000 (docs at /docs)
+# frontend -> http://localhost:3000
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # server-side only; the browser never sees this
+      - BACKEND_URL=http://backend:8000
+    depends_on:
+      - backend

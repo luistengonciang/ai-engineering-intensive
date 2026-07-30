@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 8 — ML &amp; Deep Learning Approaches to Forecasting</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#7c3aed">Time Series · Day 8/14</span>
+  <h1>ML &amp; Deep Learning Approaches to Forecasting</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Engineer features that let gradient-boosted trees forecast time series well.</li>
+<li>Understand global (cross-series) models versus per-series local models.</li>
+<li>Train deep learning forecasters (N-BEATS, TFT, PatchTST) via Nixtla's neuralforecast.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>Feature engineering for forecasting</h3>
+<p>Turn the sequence problem into a supervised tabular problem: <b>lag features</b> (value N steps ago), <b>rolling statistics</b> (rolling mean/std over a window), and <b>calendar features</b> (day of week, month, is-holiday). This unlocks the entire classical ML toolbox, especially gradient boosting.</p>
+<h3>Global vs. local models</h3>
+<p>A <b>local</b> model (like Day 7's ARIMA) fits one model per series. A <b>global</b> model trains a single model across many related series at once (e.g. sales for every store), letting it borrow statistical strength across series &mdash; usually a big win when you have many similar series, even if each individual series has limited history.</p>
+<pre><code>from mlforecast import MLForecast
+from lightgbm import LGBMRegressor
+
+mlf = MLForecast(
+    models=[LGBMRegressor()],
+    freq="D",
+    lags=[1, 7, 14],
+    lag_transforms={1: [(lambda x: x.rolling(7).mean())]},
+    date_features=["dayofweek", "month"],
+)
+mlf.fit(df)  # df has many series, one global model trained across all
+forecast = mlf.predict(h=14)</code></pre>
+<h3>Deep learning forecasters</h3>
+<p><b>N-BEATS</b>: a pure deep learning architecture using stacked fully-connected blocks with backward/forward residual links, decomposing the series into interpretable trend and seasonality basis functions &mdash; strong accuracy without needing external features. <b>Temporal Fusion Transformer (TFT)</b>: attention-based, explicitly designed to combine static metadata, known future inputs (like a planned promotion), and past observed values &mdash; the model of choice when you have rich covariates. <b>PatchTST</b>: applies transformer patching (borrowed from vision transformers) to long time series, treating sub-sequences as 'patches' &mdash; strong for long-horizon forecasting.</p>
+<pre><code>from neuralforecast import NeuralForecast
+from neuralforecast.models import NBEATS, TFT
+
+nf = NeuralForecast(
+    models=[NBEATS(input_size=28, h=14), TFT(input_size=28, h=14)],
+    freq="D",
+)
+nf.fit(df)
+forecast = nf.predict()</code></pre>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Run a head-to-head comparison of three forecasting philosophies on the same dataset.</p><ol><li>Reuse the dataset from Day 7. Build lag/rolling/calendar features and fit an <code>mlforecast</code> + LightGBM global model.</li>
+<li>Fit an N-BEATS model via <code>neuralforecast</code> on the same data.</li>
+<li>Build a comparison table: AutoARIMA (Day 7) vs. LightGBM vs. N-BEATS, all evaluated with MASE on the same held-out window.</li>
+<li>Note training time and data requirements for each &mdash; which was fastest to get working, which needed the most data to be competitive?</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What does a 'global' forecasting model do differently from a 'local' one like per-series ARIMA?</p>
+  <div class="options"><button class="opt" data-idx="0">It only forecasts one step ahead</button>
+<button class="opt" data-idx="1">It trains a single shared model across many related series, borrowing statistical strength between them</button>
+<button class="opt" data-idx="2">It ignores seasonality entirely</button>
+<button class="opt" data-idx="3">It requires no historical data</button></div>
+  <p class="explain">Global models pool information across series, which helps especially when individual series are short or sparse.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Which deep learning forecaster is specifically designed to incorporate known future inputs (like a scheduled promotion) alongside past values?</p>
+  <div class="options"><button class="opt" data-idx="0">N-BEATS</button>
+<button class="opt" data-idx="1">Temporal Fusion Transformer (TFT)</button>
+<button class="opt" data-idx="2">AutoARIMA</button>
+<button class="opt" data-idx="3">AutoETS</button></div>
+  <p class="explain">TFT was explicitly designed to combine static metadata, known future covariates, and observed history via attention.</p>
+</div>
+
+<div class="quiz-q" data-correct="0">
+  <p class="q-text">To forecast with gradient boosting, you need to first:</p>
+  <div class="options"><button class="opt" data-idx="0">Convert the sequence into a supervised tabular problem via lag/rolling/calendar features</button>
+<button class="opt" data-idx="1">Train a transformer first as a preprocessing step</button>
+<button class="opt" data-idx="2">Ensure the series is exactly stationary</button>
+<button class="opt" data-idx="3">Discard all seasonal information</button></div>
+  <p class="explain">Tree-based models don't natively understand sequence order &amp;mdash; lag and rolling features are what expose temporal structure to them.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">N-BEATS decomposes its forecast into which two interpretable components, by design?</p>
+  <div class="options"><button class="opt" data-idx="0">Precision and recall</button>
+<button class="opt" data-idx="1">Trend and seasonality basis functions</button>
+<button class="opt" data-idx="2">Encoder and decoder</button>
+<button class="opt" data-idx="3">Query and key</button></div>
+  <p class="explain">N-BEATS uses stacked blocks with backward/forward residual connections designed to produce interpretable trend and seasonality outputs.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://nixtlaverse.nixtla.io/neuralforecast/index.html" target="_blank" rel="noopener">Nixtla neuralforecast docs</a></li>
+<li><a href="https://arxiv.org/abs/1905.10437" target="_blank" rel="noopener">N-BEATS paper</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day07_time_series_foundations.html">&larr; Previous</a>
+    <a href="day09_time_series_foundation_models.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

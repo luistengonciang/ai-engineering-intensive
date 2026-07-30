@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 4-5 — Deep Learning Architectures: CNNs, RNNs &amp; Transformers</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#2563eb">Deep Learning · Day 4-5/14</span>
+  <h1>Deep Learning Architectures: CNNs, RNNs &amp; Transformers</h1>
+  <div class="meta">Estimated time: 6+ hrs/day</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Understand the inductive bias each architecture encodes and when that bias helps.</li>
+<li>Understand attention well enough to explain why transformers displaced RNNs for most sequence tasks.</li>
+<li>Use transfer learning to fine-tune a pretrained model instead of training from scratch.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>CNNs: built for spatial structure</h3>
+<p>A convolution slides a small learned filter across the input, so the same filter (e.g. an edge detector) is reused at every spatial location &mdash; far more parameter-efficient than a fully-connected layer for images. Pooling layers downsample, adding translation invariance and reducing compute. Stack conv+pool blocks and early layers learn edges/textures, later layers learn increasingly abstract shapes.</p>
+<pre><code>import torch.nn as nn
+cnn = nn.Sequential(
+    nn.Conv2d(3, 32, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Conv2d(32, 64, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Flatten(),
+    nn.Linear(64*8*8, 128), nn.ReLU(),
+    nn.Linear(128, 10)
+)</code></pre>
+<h3>RNNs/LSTMs/GRUs: built for sequences</h3>
+<p>A vanilla RNN passes a hidden state forward through time, so each step's output depends on everything before it &mdash; a natural fit for sequences (text, time series). But vanilla RNNs suffer from <b>vanishing gradients</b>: signal from many steps back shrinks to nothing during backprop, so they struggle with long-range dependencies. <b>LSTMs</b> and <b>GRUs</b> fix this with gating mechanisms that let the network learn what to keep, forget, and pass forward &mdash; directly relevant to Day 8-9's time series work.</p>
+<h3>Attention &amp; Transformers</h3>
+<p>Self-attention lets every position in a sequence directly look at every other position and weigh how relevant each is, computed via <b>queries, keys, and values</b>: for each token, compare its query against every token's key to get attention weights, then take a weighted sum of values. Unlike RNNs, this has no sequential bottleneck &mdash; every position can be computed in parallel &mdash; and it captures long-range dependencies directly instead of degrading over distance. That combination (parallelizable + long-range) is why transformers displaced RNNs for most sequence modeling, including, as you'll see Day 8-9, time series.</p>
+<p>Because transformers have no inherent notion of order, they add <b>positional encodings</b> to inject position information. <b>Encoder</b> stacks build a representation of the whole input (used for understanding tasks); <b>decoder</b> stacks generate output token by token (used for generation).</p>
+<h3>Transfer learning: don't train from scratch</h3>
+<p>Pretrained models (ResNet for images, DistilBERT/BERT for text) already encode enormously useful general representations. <b>Fine-tuning</b> &mdash; loading the pretrained weights and continuing training on your smaller labeled dataset, usually with a lower learning rate &mdash; nearly always beats training from scratch when you have limited data, which is most real projects.</p>
+<pre><code>from transformers import AutoTokenizer, AutoModelForSequenceClassification, Trainer, TrainingArguments
+
+tokenizer = AutoTokenizer.from_pretrained("distilbert-base-uncased")
+model = AutoModelForSequenceClassification.from_pretrained("distilbert-base-uncased", num_labels=2)
+
+def tokenize(batch):
+    return tokenizer(batch["text"], truncation=True, padding=True)
+
+train_ds = raw_train.map(tokenize, batched=True)
+
+args = TrainingArguments(output_dir="out", num_train_epochs=3, per_device_train_batch_size=16,
+                          eval_strategy="epoch", learning_rate=2e-5)
+trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds)
+trainer.train()</code></pre>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Build one CNN project and one transfer-learning project so you feel both ends of the spectrum: training small from scratch vs. fine-tuning a pretrained giant.</p><ol><li>Train the CNN above (or your own) on CIFAR-10 (or a subset) for a few epochs; report test accuracy.</li>
+<li>Pick a small text classification dataset (e.g. IMDB reviews subset) and fine-tune DistilBERT on it using the Hugging Face <code>Trainer</code>.</li>
+<li>Compare: how much less data/training time did the fine-tuned transformer need to reach a good accuracy, versus how long the CNN took from scratch?</li>
+<li>Write 3-4 sentences in your README on when you'd reach for a CNN, an RNN/LSTM, or a transformer for a new problem.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why are CNNs parameter-efficient for images compared to a fully-connected network?</p>
+  <div class="options"><button class="opt" data-idx="0">They use fewer layers</button>
+<button class="opt" data-idx="1">The same learned filter is reused (shared weights) across every spatial location</button>
+<button class="opt" data-idx="2">They don't use activation functions</button>
+<button class="opt" data-idx="3">They only work on grayscale images</button></div>
+  <p class="explain">Weight sharing across spatial positions is the key inductive bias &amp;mdash; a fully-connected layer would need a separate weight per pixel per unit.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What problem do LSTM/GRU gates specifically solve compared to vanilla RNNs?</p>
+  <div class="options"><button class="opt" data-idx="0">Overfitting</button>
+<button class="opt" data-idx="1">Vanishing gradients over long sequences</button>
+<button class="opt" data-idx="2">Too much parallelism</button>
+<button class="opt" data-idx="3">Class imbalance</button></div>
+  <p class="explain">Gating mechanisms let gradients flow more directly across time steps, mitigating the vanishing gradient problem that cripples long-range learning in vanilla RNNs.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">In self-attention, what do queries and keys together produce?</p>
+  <div class="options"><button class="opt" data-idx="0">The final output directly</button>
+<button class="opt" data-idx="1">Attention weights showing how much each position should attend to every other position</button>
+<button class="opt" data-idx="2">A positional encoding</button>
+<button class="opt" data-idx="3">The loss function</button></div>
+  <p class="explain">Query-key similarity scores (after softmax) become attention weights, which are then used to weight the values.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why can transformers be trained faster (in wall-clock terms, given enough hardware) than RNNs on long sequences?</p>
+  <div class="options"><button class="opt" data-idx="0">They have fewer parameters</button>
+<button class="opt" data-idx="1">Attention computation across positions can be parallelized, unlike an RNN's inherently sequential recurrence</button>
+<button class="opt" data-idx="2">They don't require backpropagation</button>
+<button class="opt" data-idx="3">They don't need GPUs</button></div>
+  <p class="explain">RNNs must process step t before step t+1; transformers compute all positions' attention simultaneously, which parallelizes well on modern hardware.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">When is fine-tuning a pretrained model preferable to training from scratch?</p>
+  <div class="options"><button class="opt" data-idx="0">Never, from-scratch is always better</button>
+<button class="opt" data-idx="1">When you have limited labeled data &amp;mdash; which is most real-world projects</button>
+<button class="opt" data-idx="2">Only for image tasks</button>
+<button class="opt" data-idx="3">Only when you have massive compute</button></div>
+  <p class="explain">Pretrained models already encode general-purpose representations; fine-tuning adapts them with far less data and compute than training from zero.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://jalammar.github.io/illustrated-transformer/" target="_blank" rel="noopener">The Illustrated Transformer (Jay Alammar)</a></li>
+<li><a href="https://huggingface.co/learn/nlp-course" target="_blank" rel="noopener">Hugging Face Transformers course</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day02_03_deep_learning_foundations.html">&larr; Previous</a>
+    <a href="day06_deep_learning_capstone.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

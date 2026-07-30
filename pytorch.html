@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A twelve-chapter PyTorch tutorial for this course: tensors, broadcasting, autograd, nn.Module, DataLoader, the training loop, checkpointing, GPU memory and a complete end-to-end script.">
+<title>PyTorch — the working tutorial · AI Engineering Intensive</title>
+<link rel="stylesheet" href="course.css">
+<script>
+  (function(){try{
+    var t = localStorage.getItem('ai-intensive-theme');
+    if(t==='dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)){
+      document.documentElement.setAttribute('data-theme','dark');
+    }
+  }catch(e){}})();
+</script>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+    options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+  };
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand"><span class="logo">AI</span> PyTorch tutorial</span>
+  <nav>
+    <a href="index.html">&larr; All modules</a>
+    <a href="visualize.html">Visualize</a>
+    <a href="pytorch.html" class="here">PyTorch</a>
+    <a href="projects.html">Projects</a>
+    <a href="flashcards.html">Flashcards</a>
+    <a href="exam.html">Final exam</a>
+    <button class="theme-toggle" id="theme-toggle" title="Toggle light/dark" aria-label="Toggle dark mode">
+      <svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </nav>
+</div>
+
+<div class="container wide">
+
+  <div class="hero" style="padding:32px 0 4px">
+    <p class="eyebrow">Deep Learning track &middot; supports Days 2&ndash;6</p>
+    <h1 style="font-size:34px">PyTorch,<br><span class="grad">from tensor to deployed checkpoint.</span></h1>
+    <p class="lede" style="max-width:760px">Twelve chapters, written to be worked through with an editor open beside them. Every chapter ends with something to run and something that will break if you have misunderstood it. The four interactive panels on the <a href="visualize-pytorch.html">PyTorch visualiser</a> animate the mechanisms described here.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#ch1">Start &rarr;</a>
+      <a class="btn ghost" href="visualize-pytorch.html">&#9672; Open the PyTorch visualiser</a>
+      <a class="btn ghost" href="#ch12">Jump to the full script</a>
+    </div>
+  </div>
+
+  <div class="pt-layout" style="margin-top:26px">
+
+    <aside class="pt-toc" id="pt-toc">
+      <h4>Contents</h4>
+      <div id="pt-toc-links"></div>
+      <div class="pt-progress">
+        <b id="pt-done-n">0</b> of <b id="pt-total-n">13</b> sections marked read
+        &middot; <a href="#" id="pt-reset" style="color:var(--muted)">reset</a>
+      </div>
+    </aside>
+
+    <main id="pt-main">
+
+    <!-- ══════════════════════════════════════════════ 1 -->
+    <section class="card pt-chapter" id="ch1" data-title="Why PyTorch, and the mental model">
+      <h2><span class="pt-num">01</span> Why PyTorch, and the mental model</h2>
+      <p class="pt-kicker">Three objects and one rule. Everything else in the library is convenience.</p>
+
+      <p>PyTorch is not a modelling language. It is a numerical array library that happens to record what you did to the arrays, so it can differentiate them afterwards. Once you internalise that, the API stops looking like a grab-bag of classes and starts looking like three objects:</p>
+
+      <ul>
+        <li><strong><code>Tensor</code></strong> — an n-dimensional array with a <code>dtype</code>, a <code>device</code>, and an optional flag saying &ldquo;record my history&rdquo;.</li>
+        <li><strong><code>Module</code></strong> — a container that owns tensors marked as <code>Parameter</code> and defines a <code>forward</code>. Modules nest.</li>
+        <li><strong><code>Optimizer</code></strong> — a rule for turning the <code>.grad</code> attached to parameters into an update.</li>
+      </ul>
+
+      <p>And the one rule: <em>the graph is built by running Python</em>. There is no compilation step, no session, no placeholder. If a line of Python executed, it is on the tape and it will be differentiated. This is called <strong>define-by-run</strong>, and it is why a Python <code>if</code> or <code>for</code> inside <code>forward</code> is perfectly legal.</p>
+
+      <div class="pt-note"><b>The one-sentence version</b>
+      Deep learning in PyTorch is: build tensors, run them through modules, reduce to a scalar loss, call <code>.backward()</code>, let an optimizer apply <code>.grad</code>, repeat.</div>
+
+      <div class="pt-code"><div class="pt-cap">install &amp; verify — CPU is fine for everything in Days 2&ndash;3</div><pre>pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"</pre></div>
+
+      <div class="pt-code"><div class="pt-cap">the device idiom you will write in every script</div><pre>import torch
+
+device = (
+    "cuda" if torch.cuda.is_available()
+    else "mps" if torch.backends.mps.is_available()   # Apple silicon
+    else "cpu"
+)
+print(f"training on {device}")</pre></div>
+
+      <p>Write <code>device</code> once at the top and use it everywhere. The single most common runtime error in a first PyTorch project is a model on the GPU being fed a batch that is still on the CPU.</p>
+
+      <div class="pt-note"><b>How this course uses it</b>
+      Days 2&ndash;3 derive backpropagation by hand so that <code>autograd</code> is never a black box; Days 4&ndash;5 swap the dense layers for convolution and attention without changing the loop; Day 6 wraps the result in the capstone. This tutorial is the connective tissue.</div>
+
+      <div class="pt-ex"><h5>Before you continue</h5>
+      <ol>
+        <li>Run the two snippets above. Note the version — anything 2.0 or later matches this text.</li>
+        <li>Open a scratch file <code>scratch.py</code>. Every chapter below assumes you paste and run.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 2 -->
+    <section class="card pt-chapter" id="ch2" data-title="Tensors">
+      <h2><span class="pt-num">02</span> Tensors</h2>
+      <p class="pt-kicker">A NumPy array with two extra properties that change everything: device and grad history.</p>
+
+      <div class="pt-code"><div class="pt-cap">creation</div><pre>import torch
+
+torch.tensor([[1., 2.], [3., 4.]])   # from data — infers dtype
+torch.zeros(3, 4)                    # shape as varargs
+torch.ones_like(x)                   # match shape, dtype and device of x
+torch.arange(0, 10, 2)               # 0 2 4 6 8
+torch.linspace(0, 1, 5)              # 5 points inclusive
+torch.randn(2, 3)                    # standard normal
+torch.randint(0, 10, (2, 3))         # integers
+torch.eye(3)</pre></div>
+
+      <p>Three attributes describe any tensor completely, and you should be able to name all three for every tensor in your training loop:</p>
+
+      <div class="pt-code"><pre>x = torch.randn(4, 3)
+
+x.shape       # torch.Size([4, 3])   — how it is indexed
+x.dtype       # torch.float32        — how each element is stored
+x.device      # device(type='cpu')   — where the memory lives</pre></div>
+
+      <h3>dtype is not a detail</h3>
+      <p>Model weights are <code>float32</code>. Classification targets must be <code>int64</code> (<code>long</code>) for <code>CrossEntropyLoss</code>; binary targets must be <code>float32</code> for <code>BCEWithLogitsLoss</code>. Index tensors are <code>long</code>. Masks are <code>bool</code>. Getting this wrong produces error messages that name the dtype, so read them literally.</p>
+
+      <div class="pt-code"><pre>y = torch.tensor([0, 1, 2])          # int64 — correct for CrossEntropyLoss
+y = torch.tensor([0., 1., 0.])       # float32 — correct for BCEWithLogitsLoss
+
+x.float()   # → float32
+x.long()    # → int64
+x.to(torch.float16)</pre></div>
+
+      <h3>Moving between NumPy and torch</h3>
+      <div class="pt-code"><pre>import numpy as np
+
+a = np.array([1., 2., 3.])
+t = torch.from_numpy(a)      # SHARES memory — mutating one mutates the other
+b = t.numpy()                # also shares, and only works on CPU tensors
+
+t2 = torch.tensor(a)         # copies</pre></div>
+
+      <div class="pt-warn"><b>Silent aliasing</b>
+      <code>from_numpy</code> and <code>.numpy()</code> share the same buffer. If you normalise the NumPy array in place after building the tensor, the tensor changes too. Use <code>torch.tensor(...)</code> when you want a copy.</div>
+
+      <h3>Indexing and reduction</h3>
+      <div class="pt-code"><pre>x = torch.randn(8, 5)
+
+x[0]              # first row       → (5,)
+x[:, 2]           # third column    → (8,)
+x[x > 0]          # boolean mask    → 1-D, length varies
+x[[0, 3, 7]]      # fancy indexing  → (3, 5)
+
+x.sum()                    # scalar tensor
+x.sum(dim=0)               # → (5,)   collapse rows
+x.sum(dim=1, keepdim=True) # → (8, 1) keep the axis, length 1
+x.mean(dim=0)
+x.max(dim=1)               # returns (values, indices)
+x.argmax(dim=1)            # → (8,)  the prediction, for classification</pre></div>
+
+      <div class="pt-note"><b>The <code>dim</code> mnemonic</b>
+      <code>dim=k</code> means &ldquo;the axis that disappears&rdquo;. A tensor of shape <code>(8, 5)</code> reduced with <code>dim=0</code> gives <code>(5,)</code>; with <code>dim=1</code> gives <code>(8,)</code>. <code>keepdim=True</code> leaves a 1 in its place so the result still broadcasts against the original.</div>
+
+      <h3>Reshaping</h3>
+      <div class="pt-code"><pre>x = torch.randn(2, 3, 4)
+
+x.view(6, 4)          # no copy — requires contiguous memory
+x.reshape(6, 4)       # copies only if it has to; safe default
+x.flatten(1)          # → (2, 12)  keep the batch axis
+x.permute(2, 0, 1)    # → (4, 2, 3) reorder axes
+x.transpose(0, 1)     # → (3, 2, 4) swap two axes
+x.unsqueeze(0)        # → (1, 2, 3, 4) insert an axis
+x.squeeze()           # remove every axis of length 1</pre></div>
+
+      <div class="pt-warn"><b>view after permute raises</b>
+      <code>permute</code> and <code>transpose</code> return a <em>view with different strides</em>, not reordered memory. <code>view</code> then fails with &ldquo;view size is not compatible with input tensor's size and stride&rdquo;. Use <code>.reshape()</code>, or <code>.contiguous().view(...)</code> if you want the copy to be explicit.</div>
+
+      <div class="pt-ex"><h5>Exercise 2</h5>
+      <ol>
+        <li>Build <code>x = torch.arange(24).reshape(2, 3, 4)</code>. Predict, then check, the shape of <code>x.sum(dim=1)</code>, <code>x.permute(1, 0, 2)</code> and <code>x.flatten(1)</code>.</li>
+        <li>Try <code>x.permute(1, 0, 2).view(-1)</code>. Read the error. Fix it two different ways.</li>
+        <li>Given logits of shape <code>(32, 10)</code> and labels of shape <code>(32,)</code>, write the one-line accuracy computation. (Answer at the end of chapter 9.)</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 3 -->
+    <section class="card pt-chapter" id="ch3" data-title="Shapes and broadcasting">
+      <h2><span class="pt-num">03</span> Shapes and broadcasting</h2>
+      <p class="pt-kicker">Most PyTorch bugs are shape bugs, and most shape bugs are broadcasts you did not ask for.</p>
+
+      <p>When an elementwise operation meets two different shapes, PyTorch compares them <strong>from the trailing dimension backwards</strong>. Each pair must be equal, or one of them must be 1. Missing leading dimensions count as 1. The output takes the larger of each pair.</p>
+
+      <p class="formula">\( d_k^{\text{out}}=\max\!\left(d_k^{A},d_k^{B}\right)\quad\text{provided}\quad d_k^{A}=d_k^{B}\ \text{ or }\ \min\!\left(d_k^{A},d_k^{B}\right)=1 \)</p>
+
+      <div class="pt-code"><pre>a = torch.randn(3, 1, 4)
+b = torch.randn(   2, 4)
+(a + b).shape        # torch.Size([3, 2, 4])
+
+#   A:  3  1  4
+#   B:     2  4
+#   ---------------
+#  out:  3  2  4      A stretched along dim 1, B given a leading 1</pre></div>
+
+      <p>A stretched dimension costs no memory: PyTorch sets that dimension's <em>stride</em> to zero and reads the same values repeatedly. That efficiency is exactly why an accidental broadcast is dangerous — it does not raise, it silently produces a much larger tensor.</p>
+
+      <div class="pt-warn"><b>The bug that quietly ruins training</b>
+      Predictions of shape <code>(N, 1)</code> minus targets of shape <code>(N,)</code> broadcast to <code>(N, N)</code>. The loss still returns a scalar. It is the mean of \(N^2\) mostly meaningless differences, the gradient points nowhere useful, and nothing in the output tells you. Loss plateaus at a strange value and you blame the learning rate for a day.</div>
+
+      <div class="pt-two">
+        <div class="pt-bad"><h6>silently wrong</h6><pre>pred = model(x)      # (N, 1)
+loss = ((pred - y) ** 2).mean()
+#      y is (N,) → (N, N) → nonsense</pre></div>
+        <div class="pt-good"><h6>correct</h6><pre>pred = model(x).squeeze(-1)   # (N,)
+loss = ((pred - y) ** 2).mean()
+# or  y = y.unsqueeze(-1)  # (N, 1)</pre></div>
+      </div>
+
+      <div class="pt-try"><b>Try it live &rarr;</b>
+        <span>Set two shapes and watch the rule run dimension by dimension, including the <code>(N,1)</code> vs <code>(N,)</code> case.</span>
+        <a class="btn ghost" href="visualize-pytorch.html#torchtensor">Open the broadcasting panel</a>
+      </div>
+
+      <h3>Matrix multiplication</h3>
+      <div class="pt-code"><pre>A = torch.randn(4, 3)
+B = torch.randn(3, 5)
+A @ B                 # (4, 5) — last dim of A meets first of B
+
+X = torch.randn(32, 10, 64)   # batch of 32 sequences, 10 tokens, 64 features
+W = torch.randn(64, 16)
+X @ W                         # (32, 10, 16) — leading dims broadcast</pre></div>
+
+      <p><code>torch.matmul</code> (and <code>@</code>) treats the <em>last two</em> axes as the matrix and broadcasts everything to their left. That single rule covers batched linear layers, batched attention and per-head projections without any reshaping.</p>
+
+      <div class="pt-note"><b>The habit worth building</b>
+      Write the expected shape as a comment on every line that changes one. When something breaks, insert <code>print(x.shape)</code> above the failing line before you change anything else. Shape bugs are found by looking, not by reasoning.</div>
+
+      <div class="pt-ex"><h5>Exercise 3</h5>
+      <ol>
+        <li>Standardise an image batch <code>x</code> of shape <code>(N, 3, 32, 32)</code> per channel, using a mean of shape <code>(3,)</code>. What shape must the mean be reshaped to, and why?</li>
+        <li>Predict the shape of <code>torch.randn(8, 1, 6) * torch.randn(7, 6)</code> before running it.</li>
+        <li>Construct a pair of shapes that raises, and read the message closely enough to name the offending dimension index.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 4 -->
+    <section class="card pt-chapter" id="ch4" data-title="Autograd">
+      <h2><span class="pt-num">04</span> Autograd</h2>
+      <p class="pt-kicker">The tape, the reverse walk, and the three rules that explain every autograd error you will ever see.</p>
+
+      <p>Mark a tensor with <code>requires_grad=True</code> and PyTorch starts recording. Every operation that consumes it produces a result carrying a <code>grad_fn</code> — a node pointing back at its inputs. Calling <code>.backward()</code> on a scalar walks that graph in reverse, applying the chain rule at each node, and deposits the result in <code>.grad</code> on the leaves.</p>
+
+      <div class="pt-code"><pre>x = torch.tensor(2.0, requires_grad=True)
+y = torch.tensor(3.0, requires_grad=True)
+
+a = x * y            # grad_fn=&lt;MulBackward0&gt;
+b = a + x            # grad_fn=&lt;AddBackward0&gt;   ← x is used twice
+L = b ** 2           # grad_fn=&lt;PowBackward0&gt;
+
+L.backward()
+
+x.grad               # 2b(y+1) = 2·8·4 = 64
+y.grad               # 2bx     = 2·8·2 = 32</pre></div>
+
+      <p>Because \(x\) feeds two edges, its gradient is the <em>sum</em> over both paths — the multivariable chain rule:</p>
+      <p class="formula">\( \dfrac{\partial L}{\partial x}=\dfrac{\partial L}{\partial b}\dfrac{\partial b}{\partial a}\dfrac{\partial a}{\partial x}+\dfrac{\partial L}{\partial b}\dfrac{\partial b}{\partial x}=2b\,y+2b \)</p>
+
+      <p>That sum is not a special case. It is literally implemented as <code>+=</code> into <code>.grad</code>, and it is the reason <code>zero_grad()</code> exists.</p>
+
+      <div class="pt-try"><b>Try it live &rarr;</b>
+        <span>Step through this exact graph — forward, then reverse — and watch <code>x.grad</code> accumulate from two directions. The panel checks itself against finite differences.</span>
+        <a class="btn ghost" href="visualize-pytorch.html#autograd">Open the autograd panel</a>
+      </div>
+
+      <h3>The three rules</h3>
+      <ol>
+        <li><strong>Only leaves keep <code>.grad</code>.</strong> Tensors you created with <code>requires_grad=True</code> get a populated <code>.grad</code>. Intermediates have their gradients computed and immediately discarded. Call <code>.retain_grad()</code> on one if you want to inspect it.</li>
+        <li><strong>The graph is freed by <code>.backward()</code>.</strong> A second call on the same graph raises. Recompute the forward pass, or pass <code>retain_graph=True</code> if you genuinely need two backward passes (you usually do not).</li>
+        <li><strong><code>.backward()</code> needs a scalar.</strong> On a non-scalar you must supply the vector to multiply the Jacobian by. In practice: reduce to a loss first.</li>
+      </ol>
+
+      <h3>Turning recording off</h3>
+      <div class="pt-code"><pre>with torch.no_grad():          # evaluation, inference, manual updates
+    preds = model(x_val)
+
+y = x.detach()                 # same data, cut out of the graph
+z = x.item()                   # scalar tensor → Python float (also detaches)
+
+@torch.no_grad()               # decorator form, for whole functions
+def evaluate(model, loader):
+    ...</pre></div>
+
+      <div class="pt-warn"><b>Two matching errors</b>
+      <code>element 0 of tensors does not require grad</code> means you called <code>.backward()</code> on something computed inside <code>no_grad()</code> or on a detached tensor. Conversely, accumulating a running loss as <code>total += loss</code> instead of <code>total += loss.item()</code> keeps every graph of the epoch alive and will exhaust memory.</div>
+
+      <div class="pt-ex"><h5>Exercise 4</h5>
+      <ol>
+        <li>Verify the gradients above by hand, then by central differences: \(\big(f(x+h)-f(x-h)\big)/2h\) with \(h=10^{-4}\).</li>
+        <li>Call <code>L.backward()</code> twice. Read the error. Now do it correctly with <code>retain_graph=True</code> and explain why <code>x.grad</code> is <em>double</em> what it was.</li>
+        <li>Write a loop that accumulates a validation loss correctly. Then write the version that leaks, and confirm with <code>torch.cuda.memory_allocated()</code> or process RSS.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 5 -->
+    <section class="card pt-chapter" id="ch5" data-title="nn.Module">
+      <h2><span class="pt-num">05</span> nn.Module — building networks</h2>
+      <p class="pt-kicker">A module is a namespace that knows which of its attributes are parameters. That registration is the whole trick.</p>
+
+      <div class="pt-code"><div class="pt-cap">the two idioms — use Sequential for straight lines, subclass for anything else</div><pre>import torch.nn as nn
+
+model = nn.Sequential(
+    nn.Linear(784, 128), nn.ReLU(),
+    nn.Linear(128, 64),  nn.ReLU(),
+    nn.Linear(64, 10),                 # logits — no softmax here
+)
+
+class Net(nn.Module):
+    def __init__(self, in_dim=784, hidden=128, out_dim=10):
+        super().__init__()             # never forget this line
+        self.fc1  = nn.Linear(in_dim, hidden)
+        self.fc2  = nn.Linear(hidden, out_dim)
+        self.drop = nn.Dropout(0.2)
+
+    def forward(self, x):
+        x = x.flatten(1)               # (N, 1, 28, 28) → (N, 784)
+        x = torch.relu(self.fc1(x))
+        x = self.drop(x)
+        return self.fc2(x)             # logits</pre></div>
+
+      <p>Assigning a <code>Module</code> or a <code>Parameter</code> to <code>self</code> registers it. Registration is what makes <code>.parameters()</code>, <code>.to(device)</code>, <code>.state_dict()</code> and <code>.train()/.eval()</code> work recursively through arbitrarily nested models.</p>
+
+      <div class="pt-warn"><b>Layers in a plain list are invisible</b>
+      <code>self.layers = [nn.Linear(4,4) for _ in range(3)]</code> registers nothing. Those weights will never be optimised, never move to the GPU, and never appear in a checkpoint — and nothing warns you. Use <code>nn.ModuleList</code> or <code>nn.Sequential(*layers)</code>.</div>
+
+      <h3>Counting parameters</h3>
+      <p>A <code>Linear</code> layer holds \(W\in\mathbb{R}^{\text{out}\times\text{in}}\) and \(\mathbf b\in\mathbb{R}^{\text{out}}\):</p>
+      <p class="formula">\( \#\text{params}=\text{in}\times\text{out}+\text{out}=\text{out}\,(\text{in}+1) \)</p>
+
+      <div class="pt-code"><pre>sum(p.numel() for p in model.parameters())
+sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+for name, p in model.named_parameters():
+    print(f"{name:20s} {tuple(p.shape)!s:16s} {p.numel():>9,}")</pre></div>
+
+      <div class="pt-try"><b>Try it live &rarr;</b>
+        <span>Add and remove layers, and watch the shape trace, the parameter budget and the generated source rewrite themselves.</span>
+        <a class="btn ghost" href="visualize-pytorch.html#torchmodule">Open the nn.Module panel</a>
+      </div>
+
+      <h3>train() and eval()</h3>
+      <div class="pt-code"><pre>model.train()   # Dropout drops; BatchNorm updates its running statistics
+model.eval()    # Dropout is identity; BatchNorm uses the stored statistics</pre></div>
+
+      <p><code>model.eval()</code> does <em>not</em> disable gradients — that is <code>torch.no_grad()</code>, and you almost always want both. Forgetting <code>eval()</code> makes validation loss noisy and pessimistic; forgetting <code>train()</code> when you go back makes the model stop regularising.</p>
+
+      <div class="pt-warn"><b>Logits, not probabilities</b>
+      End a classifier at a bare <code>Linear</code>. <code>nn.CrossEntropyLoss</code> applies log-softmax internally using the log-sum-exp trick. Adding your own <code>nn.Softmax</code> first means the loss takes a log of an already-normalised vector: the model still trains, badly, and nothing raises.</div>
+
+      <div class="pt-ex"><h5>Exercise 5</h5>
+      <ol>
+        <li>Write <code>Net</code> with a configurable list of hidden widths, using <code>nn.ModuleList</code>. Verify the parameter count matches \(\sum_\ell \text{out}_\ell(\text{in}_\ell+1)\).</li>
+        <li>Deliberately store the layers in a Python list instead. Print <code>len(list(model.parameters()))</code> and explain the number.</li>
+        <li>For a 784&rarr;256&rarr;10 MLP, what fraction of the parameters is in the first layer? Now argue why images want convolution.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 6 -->
+    <section class="card pt-chapter" id="ch6" data-title="Losses and optimizers">
+      <h2><span class="pt-num">06</span> Losses and optimizers</h2>
+      <p class="pt-kicker">Pick the fused loss. Pick Adam unless you have a reason. Then stop thinking about it.</p>
+
+      <h3>Which loss</h3>
+      <div class="viz-table-wrap"><table class="viz-table">
+        <thead><tr><th>Task</th><th>Final layer</th><th>Loss</th><th>Target shape &amp; dtype</th></tr></thead>
+        <tbody>
+          <tr><td>Multi-class, \(C\) classes</td><td><code>Linear(h, C)</code></td><td><code>nn.CrossEntropyLoss()</code></td><td><code>(N,)</code> int64, values \(0..C-1\)</td></tr>
+          <tr><td>Binary</td><td><code>Linear(h, 1)</code></td><td><code>nn.BCEWithLogitsLoss()</code></td><td><code>(N, 1)</code> float32, 0.0/1.0</td></tr>
+          <tr><td>Multi-label</td><td><code>Linear(h, K)</code></td><td><code>nn.BCEWithLogitsLoss()</code></td><td><code>(N, K)</code> float32</td></tr>
+          <tr><td>Regression</td><td><code>Linear(h, 1)</code></td><td><code>nn.MSELoss()</code></td><td><code>(N, 1)</code> float32</td></tr>
+          <tr><td>Regression, outliers</td><td><code>Linear(h, 1)</code></td><td><code>nn.HuberLoss()</code></td><td><code>(N, 1)</code> float32</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>The <code>WithLogits</code> variants exist for numerical stability. \(\log\big(\sigma(z)\big)\) computed naively overflows for large \(|z|\); the fused version uses the identity</p>
+      <p class="formula">\( -\log\sigma(z)=\log\!\left(1+e^{-z}\right)=\max(0,-z)+\log\!\left(1+e^{-|z|}\right) \)</p>
+      <p>which never evaluates a large exponential. This is not a micro-optimisation — the naive version produces <code>nan</code> on real data.</p>
+
+      <div class="pt-warn"><b>Class imbalance</b>
+      <code>CrossEntropyLoss(weight=w)</code> takes a per-class weight vector; <code>BCEWithLogitsLoss(pos_weight=r)</code> takes the negative-to-positive ratio. Reach for these before reaching for resampling — they are one argument and do not change the size of your epoch.</div>
+
+      <h3>Which optimizer</h3>
+      <div class="pt-code"><pre>import torch.optim as optim
+
+optimizer = optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-2)
+optimizer = optim.SGD(model.parameters(), lr=0.1, momentum=0.9, nesterov=True)</pre></div>
+
+      <ul>
+        <li><strong>AdamW</strong> — the default. Per-parameter adaptive step sizes; robust to a badly chosen learning rate. Start at <code>1e-3</code> (<code>3e-4</code> for Transformers). Prefer it over <code>Adam</code>: it decouples weight decay from the gradient, which is what you meant by &ldquo;weight decay&rdquo; in the first place.</li>
+        <li><strong>SGD + momentum</strong> — often generalises slightly better on vision with a good schedule, and uses a third of the optimizer memory. Needs more tuning.</li>
+      </ul>
+
+      <p>Memory arithmetic worth knowing before you size a model: each float32 parameter costs 4 bytes for the weight, 4 for its gradient, and 8 more for Adam's two moments — 16 bytes per parameter, so 1.6 GB for a 100 M-parameter model <em>before</em> a single activation is stored.</p>
+
+      <h3>Parameter groups</h3>
+      <div class="pt-code"><div class="pt-cap">no weight decay on biases and norm layers — a standard, meaningful default</div><pre>decay, no_decay = [], []
+for name, p in model.named_parameters():
+    if not p.requires_grad:
+        continue
+    (no_decay if p.ndim &lt;= 1 or "bias" in name else decay).append(p)
+
+optimizer = optim.AdamW([
+    {"params": decay,    "weight_decay": 1e-2},
+    {"params": no_decay, "weight_decay": 0.0},
+], lr=1e-3)</pre></div>
+
+      <div class="pt-ex"><h5>Exercise 6</h5>
+      <ol>
+        <li>Feed <code>CrossEntropyLoss</code> a float target. Read the error and fix it without looking it up.</li>
+        <li>Compute \(-\log\sigma(z)\) naively and with the stable identity for \(z=-100\). Compare.</li>
+        <li>For a 5 M-parameter model, compute the optimizer state footprint for SGD, SGD+momentum and AdamW.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 7 -->
+    <section class="card pt-chapter" id="ch7" data-title="Dataset and DataLoader">
+      <h2><span class="pt-num">07</span> Dataset and DataLoader</h2>
+      <p class="pt-kicker">Two small protocols. Implement three methods and you get batching, shuffling and parallel loading for free.</p>
+
+      <div class="pt-code"><div class="pt-cap">a map-style Dataset — the only interface you need</div><pre>from torch.utils.data import Dataset, DataLoader
+
+class TabularDataset(Dataset):
+    def __init__(self, X, y):
+        self.X = torch.as_tensor(X, dtype=torch.float32)
+        self.y = torch.as_tensor(y, dtype=torch.long)
+
+    def __len__(self):
+        return len(self.y)
+
+    def __getitem__(self, i):
+        return self.X[i], self.y[i]      # ONE example, not a batch</pre></div>
+
+      <div class="pt-code"><pre>train_loader = DataLoader(
+    train_ds,
+    batch_size=64,
+    shuffle=True,        # True for train, False for val/test
+    num_workers=4,       # 0 on Windows/notebooks if it hangs
+    pin_memory=True,     # faster host→GPU copies
+    drop_last=True,      # keeps BatchNorm happy on the final partial batch
+)</pre></div>
+
+      <p>The loader calls <code>__getitem__</code> for each index in a batch and stacks the results with <code>default_collate</code>, which turns \(B\) tensors of shape <code>(...)</code> into one of shape <code>(B, ...)</code>. Override <code>collate_fn</code> when your examples have different lengths — variable-length sequences need padding at collate time, not in <code>__getitem__</code>.</p>
+
+      <div class="pt-warn"><b>Normalise using training statistics only</b>
+      Compute the mean and standard deviation on the training split and apply them to validation and test. Computing them over the full dataset leaks information about the test set into the model, and your reported score becomes optimistic in a way no amount of later tuning will reveal.</div>
+
+      <h3>Transforms, for images</h3>
+      <div class="pt-code"><pre>from torchvision import datasets, transforms
+
+train_tf = transforms.Compose([
+    transforms.RandomCrop(32, padding=4),      # augmentation: train only
+    transforms.RandomHorizontalFlip(),
+    transforms.ToTensor(),          # (H,W,C) uint8 → (C,H,W) in [0,1]
+    transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
+])
+eval_tf = transforms.Compose([
+    transforms.ToTensor(),
+    transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
+])</pre></div>
+
+      <p>Augmentation belongs to the training loader alone. Applying random crops at evaluation makes your metric a random variable and your model look worse than it is.</p>
+
+      <h3>Splitting</h3>
+      <div class="pt-code"><pre>from torch.utils.data import random_split
+
+g = torch.Generator().manual_seed(42)
+train_ds, val_ds = random_split(full_ds, [0.8, 0.2], generator=g)</pre></div>
+
+      <div class="pt-note"><b>Time series is different</b>
+      Never use <code>random_split</code> on a time series. Split by time, and validate with a rolling origin — the protocol built in Day 7&ndash;8 of this course. Shuffling a series lets the model see the future.</div>
+
+      <div class="pt-ex"><h5>Exercise 7</h5>
+      <ol>
+        <li>Wrap a NumPy array pair in a <code>Dataset</code>, iterate one batch, and print the shapes and dtypes of both elements.</li>
+        <li>Set <code>shuffle=True</code> on your validation loader and explain precisely what does and does not go wrong.</li>
+        <li>Write a <code>collate_fn</code> that pads variable-length sequences and returns a mask alongside the batch.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 8 -->
+    <section class="card pt-chapter" id="ch8" data-title="The training loop">
+      <h2><span class="pt-num">08</span> The training loop</h2>
+      <p class="pt-kicker">Five statements. Every PyTorch script you will ever read contains them in this order.</p>
+
+      <div class="pt-code"><pre>for x, y in train_loader:
+    optimizer.zero_grad()          # 1. clear .grad — backward ACCUMULATES
+    out  = model(x)                # 2. forward — records a fresh graph
+    loss = criterion(out, y)       # 3. reduce to one scalar
+    loss.backward()                # 4. reverse pass — fills .grad
+    optimizer.step()               # 5. read .grad, write the parameters</pre></div>
+
+      <p>The separation between step 4 and step 5 is deliberate and is what makes PyTorch flexible. Because <code>backward</code> only writes gradients and <code>step</code> only reads them, you can insert anything in between: gradient clipping, gradient accumulation across several batches, loss scaling for mixed precision, or logging the gradient norm.</p>
+
+      <div class="pt-warn"><b>Forgetting zero_grad() does not raise</b>
+      <code>.backward()</code> adds into <code>.grad</code>; it never overwrites. Without the reset, step \(k\) does not follow \(\nabla\mathcal L_k\) but the running sum \(\sum_{j\le k}\nabla\mathcal L_j\) — gradients measured at other parameters on other batches. That sum grows while the true gradient shrinks, so the effective step size rises exactly as the model approaches a minimum. On the small classifier in the panel below, 120 random restarts averaged 92.8% accuracy with the reset and 58.0% without it, while the update norm grew from ≈2.5 to ≈60. Nothing raises. This is the single most common beginner bug in PyTorch.</div>
+
+      <div class="pt-try"><b>Try it live &rarr;</b>
+        <span>Step through the five lines on a real network training on mini-batches, then switch <code>zero_grad()</code> off and watch accuracy fall from 93% to a coin flip.</span>
+        <a class="btn ghost" href="visualize-pytorch.html#trainloop">Open the training-loop panel</a>
+      </div>
+
+      <h3>The complete epoch, in practice</h3>
+      <div class="pt-code"><pre>def train_one_epoch(model, loader, criterion, optimizer, device):
+    model.train()
+    total, n = 0.0, 0
+    for x, y in loader:
+        x = x.to(device, non_blocking=True)
+        y = y.to(device, non_blocking=True)
+
+        optimizer.zero_grad(set_to_none=True)
+        out  = model(x)
+        loss = criterion(out, y)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        optimizer.step()
+
+        total += loss.item() * y.size(0)     # .item() — do not keep the graph
+        n     += y.size(0)
+    return total / n</pre></div>
+
+      <ul>
+        <li><code>set_to_none=True</code> sets <code>.grad</code> to <code>None</code> rather than zeros. Slightly faster, and it frees the buffers.</li>
+        <li><code>clip_grad_norm_</code> rescales the whole gradient vector if its norm exceeds the threshold. Essential for RNNs and Transformers, harmless elsewhere. It goes strictly between <code>backward</code> and <code>step</code>.</li>
+        <li>Weighting by <code>y.size(0)</code> makes the epoch average correct when the last batch is smaller.</li>
+      </ul>
+
+      <h3>Gradient accumulation</h3>
+      <div class="pt-code"><div class="pt-cap">simulate batch size 256 on a GPU that fits 64</div><pre>ACCUM = 4
+optimizer.zero_grad(set_to_none=True)
+for i, (x, y) in enumerate(train_loader):
+    loss = criterion(model(x), y) / ACCUM     # scale so the mean is right
+    loss.backward()                            # accumulate on purpose
+    if (i + 1) % ACCUM == 0:
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)</pre></div>
+
+      <p>This is the same mechanism as the bug above, used deliberately. The only difference is that here you control when the reset happens.</p>
+
+      <div class="pt-ex"><h5>Exercise 8</h5>
+      <ol>
+        <li>Rebuild the panel's dataset in PyTorch — 192 points in four noisy blobs, label the XOR of the two coordinates — and train a 2&rarr;8&rarr;1 network with <code>batch_size=16</code>. You should land near 93%; the label noise puts a ceiling below 100%.</li>
+        <li>Comment out <code>zero_grad()</code> and run both versions three times each. Report mean accuracy for both, and log the update norm every step to see where the difference comes from.</li>
+        <li>Implement gradient accumulation and verify that <code>ACCUM=4</code> with batch 16 gives the same gradient as batch 64, to within floating-point error.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 9 -->
+    <section class="card pt-chapter" id="ch9" data-title="Validation, checkpoints, reproducibility">
+      <h2><span class="pt-num">09</span> Validation, checkpoints, reproducibility</h2>
+      <p class="pt-kicker">The parts that turn a script into a result you can defend.</p>
+
+      <div class="pt-code"><pre>@torch.no_grad()
+def evaluate(model, loader, criterion, device):
+    model.eval()                    # dropout off, BN uses running stats
+    loss_sum, correct, n = 0.0, 0, 0
+    for x, y in loader:
+        x, y = x.to(device), y.to(device)
+        out  = model(x)
+        loss_sum += criterion(out, y).item() * y.size(0)
+        correct  += (out.argmax(1) == y).sum().item()
+        n        += y.size(0)
+    return loss_sum / n, correct / n</pre></div>
+
+      <p>That <code>(out.argmax(1) == y).sum().item() / n</code> is the answer to exercise 2.3. Both decorators matter and they do different things: <code>@torch.no_grad()</code> stops the tape (memory and speed); <code>model.eval()</code> changes layer behaviour (correctness).</p>
+
+      <h3>Checkpointing</h3>
+      <div class="pt-code"><div class="pt-cap">save the state_dict, never the model object</div><pre>torch.save({
+    "epoch": epoch,
+    "model": model.state_dict(),
+    "optimizer": optimizer.state_dict(),
+    "best_val": best_val,
+}, "checkpoint.pt")
+
+ckpt = torch.load("checkpoint.pt", map_location=device, weights_only=True)
+model.load_state_dict(ckpt["model"])
+optimizer.load_state_dict(ckpt["optimizer"])</pre></div>
+
+      <div class="pt-warn"><b>Do not pickle the model</b>
+      <code>torch.save(model)</code> pickles your class definition along with the weights. Rename the file the class lives in, or move a method, and the checkpoint stops loading. A <code>state_dict</code> is just an <code>OrderedDict</code> of tensors and will still load in five years. Always pass <code>weights_only=True</code> when loading anything you did not produce.</div>
+
+      <h3>Early stopping on the validation metric</h3>
+      <div class="pt-code"><pre>best_val, patience, bad = float("inf"), 10, 0
+
+for epoch in range(1, epochs + 1):
+    train_loss = train_one_epoch(
+        model, train_loader, criterion, optimizer, device)
+    val_loss, val_acc = evaluate(model, val_loader, criterion, device)
+
+    if val_loss &lt; best_val - 1e-4:
+        best_val, bad = val_loss, 0
+        torch.save(model.state_dict(), "best.pt")
+    else:
+        bad += 1
+        if bad &gt;= patience:
+            print(f"early stop at epoch {epoch}")
+            break
+
+model.load_state_dict(torch.load("best.pt", weights_only=True))</pre></div>
+
+      <p>Select on validation, report on test, and touch the test set exactly once. Every time you look at test performance and change something, you spend a little of its ability to estimate generalisation.</p>
+
+      <h3>Reproducibility</h3>
+      <div class="pt-code"><pre>import random, numpy as np
+
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+set_seed(42)
+torch.backends.cudnn.deterministic = True   # slower, bit-exact
+torch.backends.cudnn.benchmark     = False</pre></div>
+
+      <div class="pt-note"><b>Seeds are not a result</b>
+      A seed makes a run repeatable; it does not make a comparison valid. If two architectures differ by less than the spread across three seeds, you have not shown a difference. Report the mean and the spread.</div>
+
+      <div class="pt-ex"><h5>Exercise 9</h5>
+      <ol>
+        <li>Train the same model with seeds 0, 1, 2. Report mean &plusmn; range of test accuracy. Is your favourite tweak inside that range?</li>
+        <li>Remove <code>model.eval()</code> from <code>evaluate</code> on a model with dropout. Quantify how much the validation loss moves.</li>
+        <li>Save a checkpoint, restart Python, reload, and confirm the validation metric matches to the fourth decimal.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 10 -->
+    <section class="card pt-chapter" id="ch10" data-title="Regularisation and schedules">
+      <h2><span class="pt-num">10</span> Regularisation and schedules</h2>
+      <p class="pt-kicker">In roughly the order that pays off.</p>
+
+      <ol>
+        <li><strong>More or better data</strong>, including augmentation. Nothing else in this list competes.</li>
+        <li><strong>Early stopping.</strong> Free, and it is regularisation — it caps the effective capacity by capping the optimisation.</li>
+        <li><strong>Weight decay</strong> via <code>AdamW(weight_decay=1e-2)</code>, excluding biases and norm parameters.</li>
+        <li><strong>Dropout</strong>, \(p\in[0.1,0.5]\), on the wide layers only. Rarely useful together with BatchNorm.</li>
+        <li><strong>Normalisation layers</strong> — BatchNorm for convolutional vision, LayerNorm for sequences and Transformers. These stabilise optimisation more than they regularise, which is why they let you raise the learning rate.</li>
+        <li><strong>Label smoothing</strong>, <code>CrossEntropyLoss(label_smoothing=0.1)</code>, for large classification problems.</li>
+      </ol>
+
+      <h3>Learning-rate schedules</h3>
+      <div class="pt-code"><pre>from torch.optim.lr_scheduler import (
+    OneCycleLR, CosineAnnealingLR, ReduceLROnPlateau)
+
+# best single default: one-cycle, stepped per BATCH
+sched = OneCycleLR(optimizer, max_lr=1e-2,
+                   steps_per_epoch=len(train_loader), epochs=epochs)
+# inside the batch loop, after optimizer.step():
+sched.step()
+
+# cosine decay, stepped per EPOCH
+sched = CosineAnnealingLR(optimizer, T_max=epochs)
+
+# metric-driven, stepped per EPOCH with the validation number
+sched = ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=5)
+sched.step(val_loss)</pre></div>
+
+      <div class="pt-warn"><b>Step it in the right place</b>
+      <code>OneCycleLR</code> is a per-batch schedule; the others are per-epoch. Calling a per-batch scheduler once per epoch silently stretches the schedule by a factor of <code>len(loader)</code>, so the warmup never finishes and the run looks like a bad learning rate.</div>
+
+      <h3>Finding the learning rate</h3>
+      <p>The single hyperparameter worth tuning first. Sweep it logarithmically — <code>1e-4, 3e-4, 1e-3, 3e-3, 1e-2</code> — for two or three epochs each and read the training loss. Too high diverges or plateaus high; too low descends in a straight, slow line. Take the largest value that still descends cleanly, then divide by three.</p>
+
+      <div class="pt-note"><b>Diagnose before you regularise</b>
+      Train accuracy far above validation is overfitting: apply this list. Both low is underfitting: more capacity, longer training, higher learning rate — regularisation will make it worse. And before either, run the sanity check: a correct model can drive the loss to near zero on twenty examples. If it cannot, the bug is in your code, not your hyperparameters.</div>
+
+      <div class="pt-ex"><h5>Exercise 10</h5>
+      <ol>
+        <li>Overfit 20 examples to &gt;99% accuracy. Keep this as the first test in every future project.</li>
+        <li>Sweep five learning rates for three epochs; plot all five training curves on one axis.</li>
+        <li>Step <code>OneCycleLR</code> once per epoch instead of per batch, log the learning rate, and see the stretched schedule for yourself.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 11 -->
+    <section class="card pt-chapter" id="ch11" data-title="GPU, memory and speed">
+      <h2><span class="pt-num">11</span> GPU, memory and speed</h2>
+      <p class="pt-kicker">Where the time and the memory actually go.</p>
+
+      <div class="pt-code"><pre>model = model.to(device)                 # in place for modules
+x     = x.to(device)                     # NOT in place for tensors — reassign
+
+with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+    out  = model(x)
+    loss = criterion(out, y)
+loss.backward()                          # bf16 needs no gradient scaler
+optimizer.step()</pre></div>
+
+      <p>Mixed precision runs the forward pass in 16-bit and keeps a 32-bit copy of the weights. On modern hardware it is roughly a 2&times; speedup and a large memory saving for one context manager. Use <code>bfloat16</code> where supported; <code>float16</code> needs <code>torch.amp.GradScaler</code> to stop small gradients flushing to zero.</p>
+
+      <h3>When you run out of memory</h3>
+      <p>It is nearly always activations, not weights. Every intermediate tensor in the forward pass is kept alive until backward consumes it, so activation memory scales with batch size &times; depth &times; width, while weight memory does not move at all. In order of what to try:</p>
+      <ol>
+        <li>Halve the batch size; recover the effective batch with gradient accumulation.</li>
+        <li>Turn on mixed precision.</li>
+        <li><code>optimizer.zero_grad(set_to_none=True)</code>.</li>
+        <li>Confirm you are not accumulating tensors that still carry a graph — <code>losses.append(loss)</code> should be <code>losses.append(loss.item())</code>.</li>
+        <li>Gradient checkpointing: <code>torch.utils.checkpoint</code> trades roughly 30% more compute for a large activation saving.</li>
+      </ol>
+
+      <div class="pt-code"><pre>print(torch.cuda.memory_allocated() / 1e9, "GB tensors")
+print(torch.cuda.max_memory_allocated() / 1e9, "GB peak")
+torch.cuda.reset_peak_memory_stats()</pre></div>
+
+      <h3>Speed, in the order that matters</h3>
+      <ul>
+        <li><strong>The data loader is the usual culprit.</strong> If GPU utilisation sits low and jumps, raise <code>num_workers</code> and set <code>pin_memory=True</code>. A starved GPU is the most common &ldquo;slow training&rdquo; cause by a wide margin.</li>
+        <li><strong><code>model = torch.compile(model)</code></strong> — one line, typically 1.3&ndash;2&times; on modern GPUs. Pay a slow first batch while it traces.</li>
+        <li><strong>Avoid host&ndash;device round trips in the loop.</strong> Every <code>.item()</code>, <code>print</code> or <code>.cpu()</code> forces a synchronisation. Accumulate on device, transfer once per epoch.</li>
+        <li><strong>Profile before optimising.</strong> <code>torch.profiler</code> will tell you which of these is your problem in about five minutes.</li>
+      </ul>
+
+      <div class="pt-warn"><b>x.to(device) is not in place</b>
+      <code>model.to(device)</code> moves the module in place and returns it. <code>x.to(device)</code> returns a <em>new</em> tensor and leaves the original alone. Writing <code>x.to(device)</code> without assigning is a no-op, and produces the &ldquo;Expected all tensors to be on the same device&rdquo; error one line later.</div>
+
+      <div class="pt-ex"><h5>Exercise 11</h5>
+      <ol>
+        <li>Time one epoch with <code>num_workers</code> at 0, 2 and 8. Plot the result.</li>
+        <li>Measure peak memory at batch sizes 32, 64, 128 and confirm the near-linear relationship. Where does the intercept come from?</li>
+        <li>Add <code>torch.compile</code> and report the change in seconds per epoch, excluding the first batch.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ 12 -->
+    <section class="card pt-chapter" id="ch12" data-title="End to end: one file">
+      <h2><span class="pt-num">12</span> End to end — the whole thing in one file</h2>
+      <p class="pt-kicker">Everything above, assembled. Run it; it trains MNIST to roughly 98% in a couple of minutes on CPU.</p>
+
+      <div class="pt-code"><div class="pt-cap">train_mnist.py</div><pre>"""MNIST MLP — the complete PyTorch pattern in one file."""
+import random, time
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+
+# ───────────────────────────────────────────── config
+SEED, EPOCHS, BATCH, LR, PATIENCE = 42, 15, 128, 1e-3, 4
+DEVICE = ("cuda" if torch.cuda.is_available()
+          else "mps" if torch.backends.mps.is_available() else "cpu")
+
+def set_seed(s):
+    random.seed(s); np.random.seed(s)
+    torch.manual_seed(s); torch.cuda.manual_seed_all(s)
+
+# ───────────────────────────────────────────── data
+def get_loaders():
+    tf = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize((0.1307,), (0.3081,)),   # MNIST train statistics
+    ])
+    full  = datasets.MNIST("./data", train=True,  download=True, transform=tf)
+    test  = datasets.MNIST("./data", train=False, download=True, transform=tf)
+    g = torch.Generator().manual_seed(SEED)
+    train, val = torch.utils.data.random_split(
+        full, [55_000, 5_000], generator=g)
+    kw = dict(num_workers=2, pin_memory=(DEVICE == "cuda"))
+    return (DataLoader(train, BATCH, shuffle=True,  drop_last=True, **kw),
+            DataLoader(val,   256,   shuffle=False, **kw),
+            DataLoader(test,  256,   shuffle=False, **kw))
+
+# ───────────────────────────────────────────── model
+class MLP(nn.Module):
+    def __init__(self, in_dim=784, hidden=(256, 128), out_dim=10, p=0.2):
+        super().__init__()
+        layers, d = [], in_dim
+        for h in hidden:
+            layers += [nn.Linear(d, h), nn.BatchNorm1d(h),
+                       nn.ReLU(), nn.Dropout(p)]
+            d = h
+        layers += [nn.Linear(d, out_dim)]          # logits
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x):
+        return self.net(x.flatten(1))
+
+# ───────────────────────────────────────────── loops
+def train_one_epoch(model, loader, criterion, optimizer, sched):
+    model.train()
+    total, n = 0.0, 0
+    for x, y in loader:
+        x = x.to(DEVICE, non_blocking=True)
+        y = y.to(DEVICE, non_blocking=True)
+        optimizer.zero_grad(set_to_none=True)
+        loss = criterion(model(x), y)
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        sched.step()                                # OneCycle: per batch
+        total += loss.item() * y.size(0); n += y.size(0)
+    return total / n
+
+@torch.no_grad()
+def evaluate(model, loader, criterion):
+    model.eval()
+    total, correct, n = 0.0, 0, 0
+    for x, y in loader:
+        x, y = x.to(DEVICE), y.to(DEVICE)
+        out = model(x)
+        total   += criterion(out, y).item() * y.size(0)
+        correct += (out.argmax(1) == y).sum().item()
+        n       += y.size(0)
+    return total / n, correct / n
+
+# ───────────────────────────────────────────── main
+def main():
+    set_seed(SEED)
+    train_loader, val_loader, test_loader = get_loaders()
+
+    model     = MLP().to(DEVICE)
+    criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
+    optimizer = optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-2)
+    sched     = optim.lr_scheduler.OneCycleLR(
+        optimizer, max_lr=LR * 5,
+        steps_per_epoch=len(train_loader), epochs=EPOCHS)
+
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"{DEVICE} · {n_params:,} parameters")
+
+    best, bad = float("inf"), 0
+    for epoch in range(1, EPOCHS + 1):
+        t0 = time.time()
+        tr = train_one_epoch(model, train_loader, criterion, optimizer, sched)
+        vl, va = evaluate(model, val_loader, criterion)
+        lr = sched.get_last_lr()[0]
+        print(f"epoch {epoch:2d}  train {tr:.4f}  val {vl:.4f}  "
+              f"acc {va:.4f}  lr {lr:.2e}  {time.time()-t0:.1f}s")
+
+        if vl &lt; best - 1e-4:
+            best, bad = vl, 0
+            torch.save({"model": model.state_dict(), "epoch": epoch,
+                        "val_loss": vl}, "best.pt")
+        else:
+            bad += 1
+            if bad &gt;= PATIENCE:
+                print(f"early stop at epoch {epoch}"); break
+
+    ckpt = torch.load("best.pt", map_location=DEVICE, weights_only=True)
+    model.load_state_dict(ckpt["model"])
+    tl, ta = evaluate(model, test_loader, criterion)
+    print(f"\nbest epoch {ckpt['epoch']} · "
+          f"TEST loss {tl:.4f} · TEST acc {ta:.4f}")
+
+if __name__ == "__main__":
+    main()</pre></div>
+
+      <div class="pt-note"><b>Read it as a checklist</b>
+      Seeded. Split before any statistic is computed. Augmentation and normalisation defined once. Logits into a fused loss. <code>zero_grad</code> &rarr; forward &rarr; loss &rarr; backward &rarr; clip &rarr; step &rarr; schedule. <code>eval()</code> and <code>no_grad()</code> together at validation. Selection on validation, one measurement on test, checkpoint as a <code>state_dict</code>. Every project in this course reuses this skeleton unchanged — only <code>get_loaders</code> and the model class differ.</div>
+
+      <h3>Swapping in a convolutional network</h3>
+      <div class="pt-code"><div class="pt-cap">the loop above does not change by a single character</div><pre>class SmallCNN(nn.Module):
+    def __init__(self, out_dim=10):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 32, 3, padding=1),  nn.BatchNorm2d(32), nn.ReLU(),
+            nn.Conv2d(32, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),
+            nn.MaxPool2d(2),                                  # 28 → 14
+            nn.Conv2d(32, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(),
+            nn.MaxPool2d(2),                                  # 14 → 7
+        )
+        self.head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(64, out_dim))
+
+    def forward(self, x):
+        return self.head(self.features(x))</pre></div>
+
+      <p>Replace <code>MLP()</code> with <code>SmallCNN()</code> and remove the <code>flatten</code>. That interchangeability is the point of the whole design, and it is what <a href="visualize-cnns.html">Day 4</a> builds on.</p>
+
+      <div class="pt-ex"><h5>Capstone exercise</h5>
+      <ol>
+        <li>Run the script as given and record the test accuracy. This is your baseline.</li>
+        <li>Swap in <code>SmallCNN</code>. Report the change in accuracy, parameter count and seconds per epoch.</li>
+        <li>Across three seeds, is the CNN's advantage larger than the seed-to-seed spread?</li>
+        <li>Now break it on purpose, one at a time: remove <code>zero_grad</code>, remove <code>eval()</code>, add a <code>Softmax</code> before the loss, step the scheduler per epoch. Predict each failure mode before you run it, then confirm.</li>
+      </ol></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════ appendix -->
+    <section class="card pt-chapter" id="appendix" data-title="Debugging playbook">
+      <h2><span class="pt-num">A</span> Debugging playbook</h2>
+      <p class="pt-kicker">Symptom, cause, fix. Read this before you read a forum.</p>
+
+      <div class="viz-table-wrap"><table class="viz-table">
+        <thead><tr><th>Symptom</th><th>Almost always</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Loss is <code>nan</code> from step 1</td><td>Learning rate far too high, or a manual <code>log</code>/<code>softmax</code></td><td>Drop LR 10&times;; use the <code>WithLogits</code>/<code>CrossEntropy</code> fused loss</td></tr>
+          <tr><td>Loss is flat from step 1</td><td>Gradients never reach layer 1 — dead ReLUs, bad init, or LR orders of magnitude too small</td><td>Print <code>p.grad.norm()</code> per layer; check they are non-zero</td></tr>
+          <tr><td>Cannot overfit 20 examples</td><td>A bug in the code, not the hyperparameters</td><td>Check targets, shapes, and that <code>step()</code> is actually called</td></tr>
+          <tr><td>Loss decreases, accuracy does not</td><td>Shape mismatch broadcasting silently, or argmax over the wrong dim</td><td>Print <code>out.shape</code> and <code>y.shape</code>; <code>argmax(dim=1)</code></td></tr>
+          <tr><td>Val loss noisy and worse than train</td><td><code>model.eval()</code> missing</td><td>Set <code>eval()</code> and wrap in <code>no_grad()</code></td></tr>
+          <tr><td>Memory grows every epoch</td><td><code>total += loss</code> keeps every graph alive</td><td><code>total += loss.item()</code></td></tr>
+          <tr><td>Training is far slower than expected</td><td>GPU starved by the data loader</td><td>Raise <code>num_workers</code>, set <code>pin_memory=True</code></td></tr>
+          <tr><td>Second epoch behaves oddly</td><td><code>zero_grad()</code> in the wrong place</td><td>It belongs at the top of the batch loop</td></tr>
+          <tr><td>Results change between runs</td><td>No seed, or non-deterministic cuDNN</td><td><code>set_seed</code>; report a spread across seeds anyway</td></tr>
+          <tr><td>Perfect validation, terrible in production</td><td>Leakage — statistics or splits computed on everything</td><td>Compute normalisation on train only; split by time for series</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>The four commands that solve most of it</h3>
+      <div class="pt-code"><pre># 1. what am I actually holding
+print(x.shape, x.dtype, x.device)
+
+# 2. do gradients flow
+print({n: p.grad.norm().item()
+       for n, p in model.named_parameters() if p.grad is not None})
+
+# 3. locate a nan  (very slow — debugging only)
+torch.autograd.set_detect_anomaly(True)
+
+# 4. is the model the size I think it is
+sum(p.numel() for p in model.parameters())</pre></div>
+
+      <h3>The twenty calls that cover nearly everything</h3>
+      <div class="pt-code"><pre>create    torch.tensor / zeros / ones / randn / arange
+inspect   .shape / .dtype / .device
+move      .to(device) / .item() / .detach()
+reshape   .view / .reshape / .permute / .squeeze / .unsqueeze
+reduce    .sum / .mean / .max / .argmax     (all with dim=)
+grad      torch.no_grad() / .backward()
+build     nn.Linear / nn.ReLU / nn.Sequential / nn.Module
+loss      nn.CrossEntropyLoss / nn.BCEWithLogitsLoss
+optimise  optim.AdamW / .zero_grad() / .step()
+data      Dataset / DataLoader
+mode      model.train() / model.eval()
+persist   torch.save / torch.load / state_dict</pre></div>
+
+      <div class="pt-note"><b>Where to go next</b>
+      <a href="visualize-pytorch.html">The four interactive panels</a> for the mechanisms; <a href="visualize-neural-networks.html">Neural networks, animated</a> for the mathematics <code>autograd</code> automates; <a href="module.html?id=nn-backprop">Day 2</a> and <a href="module.html?id=training-deep-nets">Day 3</a> for the full modules; <a href="projects.html">the project ladder</a> to apply it. Primary sources: the <a href="https://docs.pytorch.org/tutorials/" target="_blank" rel="noopener">official tutorials</a> and the <a href="https://docs.pytorch.org/docs/stable/index.html" target="_blank" rel="noopener">API reference</a>.</div>
+    </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="footer">
+  Written to be worked through with an editor open. Code is PyTorch 2.x.<br>
+  <a href="index.html">Back to curriculum</a> &middot; <a href="visualize-pytorch.html">PyTorch visualiser</a> &middot; <a href="visualize-neural-networks.html">The maths underneath</a>
+</div>
+
+<script src="pytorch-tutorial.js"></script>
+</body>
+</html>

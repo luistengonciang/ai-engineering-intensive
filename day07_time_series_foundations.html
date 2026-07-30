@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 7 — Time Series Foundations: Decomposition, Stationarity, Classical Models</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#7c3aed">Time Series · Day 7/14</span>
+  <h1>Time Series Foundations: Decomposition, Stationarity, Classical Models</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Break a time series into trend, seasonality, and residual components.</li>
+<li>Understand stationarity and why it matters for classical forecasting models.</li>
+<li>Fit ARIMA/ETS models via Nixtla's statsforecast and evaluate them correctly.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>Anatomy of a time series</h3>
+<p>Most series decompose into <b>trend</b> (long-run direction), <b>seasonality</b> (repeating pattern at a fixed period &mdash; daily, weekly, yearly), and <b>residual/noise</b> (what's left). <b>Additive</b> decomposition assumes components add together (seasonal swing is roughly constant in absolute size); <b>multiplicative</b> assumes they multiply (seasonal swing grows proportionally with the trend, common in retail/economic data).</p>
+<h3>Stationarity</h3>
+<p>A stationary series has statistical properties (mean, variance, autocorrelation) that don't change over time. Most classical models (ARIMA) assume stationarity. Test with the <b>Augmented Dickey-Fuller (ADF)</b> test; if the series isn't stationary, <b>differencing</b> (subtracting each value from the previous one, possibly more than once) often makes it so.</p>
+<h3>Classical models</h3>
+<p><b>ARIMA(p,d,q)</b>: AutoRegressive (uses p past values) + Integrated (d differences for stationarity) + Moving Average (q past forecast errors). <b>SARIMA</b> adds seasonal terms. <b>ETS</b> (Error-Trend-Seasonal / exponential smoothing) weights recent observations more heavily and explicitly models trend/seasonality components. Both remain strong, fast baselines &mdash; don't skip them even when you're excited about deep learning.</p>
+<h3>Nixtla's statsforecast: fast classical baselines</h3>
+<p>Nixtla's ecosystem is the practitioner standard in 2026 for time series: <code>statsforecast</code> for classical stats models (highly optimized, 100-1000x faster than older implementations), <code>mlforecast</code> for gradient-boosted global models, <code>neuralforecast</code> for deep learning forecasters &mdash; all sharing a consistent API, which is exactly the progression Days 7-9 follow.</p>
+<pre><code>from statsforecast import StatsForecast
+from statsforecast.models import AutoARIMA, AutoETS
+import pandas as pd
+
+# Nixtla format: columns unique_id, ds (datestamp), y (value)
+df = pd.read_csv("sales.csv")
+
+sf = StatsForecast(models=[AutoARIMA(season_length=7), AutoETS(season_length=7)], freq="D")
+sf.fit(df)
+forecast = sf.predict(h=14)  # forecast 14 steps ahead
+print(forecast.head())</code></pre>
+<h3>Evaluating forecasts correctly</h3>
+<p>Never shuffle time series data for a train/test split &mdash; always split by time, training on the past and testing on the future. <b>Backtesting</b> (rolling-origin evaluation) repeats this across multiple time windows for a more robust estimate than one split. Key metrics: <b>MAE/RMSE</b> (scale-dependent), <b>MAPE/sMAPE</b> (percentage-based, but MAPE breaks near zero values), <b>MASE</b> (scaled against a naive baseline &mdash; usually the most reliable single metric for comparing across series).</p>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Get a real dataset end to end through decomposition and a classical forecast.</p><ol><li>Download a public time series dataset with clear seasonality (e.g. retail sales, energy demand, or air passengers).</li>
+<li>Decompose it (trend/seasonal/residual) and plot each component; note additive vs multiplicative.</li>
+<li>Run an ADF test; difference the series if needed and re-test.</li>
+<li>Fit <code>AutoARIMA</code> and <code>AutoETS</code> via <code>statsforecast</code>, forecast a held-out period, and compute MASE for each.</li>
+<li>Note which model won and take a guess at why, based on what you saw in the decomposition.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">In a retail sales series where holiday spikes get proportionally larger as overall sales grow, you'd model the seasonality as:</p>
+  <div class="options"><button class="opt" data-idx="0">Additive</button>
+<button class="opt" data-idx="1">Multiplicative</button>
+<button class="opt" data-idx="2">Neither, seasonality is constant</button>
+<button class="opt" data-idx="3">Stationary</button></div>
+  <p class="explain">When seasonal swings scale with the trend level, multiplicative decomposition fits better than additive.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why does ARIMA require (or benefit from) a stationary series?</p>
+  <div class="options"><button class="opt" data-idx="0">It doesn't, ARIMA works on any series</button>
+<button class="opt" data-idx="1">Its autoregressive/moving-average structure assumes stable statistical properties over time; the 'I' (differencing) step exists specifically to induce stationarity</button>
+<button class="opt" data-idx="2">Stationarity only matters for deep learning</button>
+<button class="opt" data-idx="3">It's a legal requirement in forecasting competitions</button></div>
+  <p class="explain">The 'I' in ARIMA is literally there to difference a non-stationary series into a stationary one before applying the AR/MA structure.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why should you never randomly shuffle rows before a train/test split for time series?</p>
+  <div class="options"><button class="opt" data-idx="0">Shuffling is fine and commonly done</button>
+<button class="opt" data-idx="1">It would let the model 'see the future' during training, leaking information and producing misleadingly good test scores</button>
+<button class="opt" data-idx="2">It makes the CSV file larger</button>
+<button class="opt" data-idx="3">Shuffling only matters for classification tasks</button></div>
+  <p class="explain">Random shuffling breaks temporal order, letting future information leak into training &amp;mdash; always split chronologically for time series.</p>
+</div>
+
+<div class="quiz-q" data-correct="2">
+  <p class="q-text">Which metric is scaled against a naive baseline, making it more comparable across series with different scales?</p>
+  <div class="options"><button class="opt" data-idx="0">RMSE</button>
+<button class="opt" data-idx="1">MAPE</button>
+<button class="opt" data-idx="2">MASE</button>
+<button class="opt" data-idx="3">Accuracy</button></div>
+  <p class="explain">MASE (Mean Absolute Scaled Error) divides your model's error by a naive forecast's error, giving a scale-free, cross-series-comparable number.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What does the ADF test help you decide?</p>
+  <div class="options"><button class="opt" data-idx="0">Which neural network architecture to use</button>
+<button class="opt" data-idx="1">Whether a series is stationary, and therefore whether/how much to difference it</button>
+<button class="opt" data-idx="2">The optimal forecast horizon</button>
+<button class="opt" data-idx="3">Whether to use additive or multiplicative seasonality</button></div>
+  <p class="explain">The Augmented Dickey-Fuller test checks for a unit root (non-stationarity); a low p-value suggests the series is already stationary.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://otexts.com/fpp3/" target="_blank" rel="noopener">Forecasting: Principles and Practice (free textbook)</a></li>
+<li><a href="https://github.com/Nixtla/statsforecast" target="_blank" rel="noopener">Nixtla statsforecast GitHub</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day06_deep_learning_capstone.html">&larr; Previous</a>
+    <a href="day08_time_series_ml_dl.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

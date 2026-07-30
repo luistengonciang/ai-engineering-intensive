@@ -1,0 +1,15 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+backend/model.pkl
+
+# node / next
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# env
+.env
+.env.local

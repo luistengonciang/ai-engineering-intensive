@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 2-3 — Deep Learning Foundations</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#2563eb">Deep Learning · Day 2-3/14</span>
+  <h1>Deep Learning Foundations</h1>
+  <div class="meta">Estimated time: 6+ hrs/day</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Understand how a single neuron becomes a network, and why nonlinearity is the whole point.</li>
+<li>Understand forward pass, loss functions, backpropagation, and gradient descent well enough to debug training.</li>
+<li>Know the practical defaults for optimizers and regularization in DL.</li>
+<li>Write and train a PyTorch model end to end from a dataset to a trained checkpoint.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>From neuron to network</h3>
+<p>A single unit computes <code>y = activation(w&middot;x + b)</code>. Stack many of these in layers and you get a Multi-Layer Perceptron (MLP). Without a nonlinear <b>activation function</b> (ReLU, sigmoid, tanh), stacking layers is mathematically pointless &mdash; a composition of linear functions is still just linear. Nonlinearity is what lets networks approximate arbitrarily complex functions.</p>
+<p><b>ReLU</b> (<code>max(0, x)</code>) is the default hidden-layer activation in 2026 &mdash; cheap, avoids vanishing gradients better than sigmoid/tanh. <b>Softmax</b> is used on the output layer for multi-class classification (turns logits into a probability distribution).</p>
+<h3>Loss functions</h3>
+<p>Loss functions turn 'wrongness' into a single differentiable number. Regression defaults to <b>MSE</b>. Classification defaults to <b>cross-entropy</b>, which pairs naturally with softmax outputs and penalizes confident wrong predictions heavily.</p>
+<h3>Backpropagation &amp; gradient descent, intuitively</h3>
+<p>Forward pass computes a prediction and a loss. Backprop applies the chain rule backward through the computational graph to get the gradient of the loss with respect to every weight &mdash; i.e., 'how much would nudging this weight change the loss.' Gradient descent then nudges every weight a small step (the <b>learning rate</b>) in the direction that reduces loss. You rarely hand-derive this in practice &mdash; PyTorch's autograd does it &mdash; but understanding the shape of the process is what lets you debug a training run that isn't converging.</p>
+<h3>Optimizers</h3>
+<p>Plain SGD is simple but slow to converge and sensitive to learning rate. <b>SGD with momentum</b> smooths updates using a running average of past gradients. <b>Adam</b> adapts the learning rate per-parameter and is the practical default for most DL work &mdash; start there unless you have a specific reason not to.</p>
+<h3>Regularization for DL</h3>
+<p><b>Dropout</b> randomly zeroes a fraction of activations during training, forcing redundancy so the network can't over-rely on any single path. <b>Weight decay</b> is L2 regularization applied inside the optimizer. <b>Batch normalization</b> stabilizes and speeds up training by normalizing layer inputs. <b>Early stopping</b> halts training when validation loss stops improving, regardless of what training loss is still doing.</p>
+<h3>The PyTorch training loop anatomy</h3>
+<p>Every PyTorch training script has the same skeleton: a <code>Dataset</code>/<code>DataLoader</code> to batch your data, a <code>forward()</code> pass, a loss computation, <code>loss.backward()</code> to compute gradients, <code>optimizer.step()</code> to apply them, and <code>optimizer.zero_grad()</code> to clear gradients before the next batch. Once this pattern is muscle memory, every new architecture is just swapping the model class.</p>
+<pre><code>import torch, torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
+
+model = nn.Sequential(
+    nn.Linear(784, 256), nn.ReLU(), nn.Dropout(0.2),
+    nn.Linear(256, 128), nn.ReLU(),
+    nn.Linear(128, 10)
+)
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
+loss_fn = nn.CrossEntropyLoss()
+
+for epoch in range(10):
+    model.train()
+    for xb, yb in train_loader:
+        optimizer.zero_grad()
+        logits = model(xb)
+        loss = loss_fn(logits, yb)
+        loss.backward()
+        optimizer.step()
+
+    model.eval()
+    with torch.no_grad():
+        val_acc = evaluate(model, val_loader)
+    print(f"epoch {epoch}: val_acc={val_acc:.3f}")
+</code></pre>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Build and train an MLP classifier end to end, then run controlled experiments on it.</p><ol><li>Load MNIST (or Fashion-MNIST) via <code>torchvision.datasets</code> and wrap it in a <code>DataLoader</code>.</li>
+<li>Build a 2-3 layer MLP with ReLU activations and a dropout layer, following the skeleton above.</li>
+<li>Train for ~10 epochs with Adam, tracking train loss and validation accuracy per epoch.</li>
+<li>Run 3 controlled variants: (a) remove dropout, (b) swap Adam for plain SGD, (c) 10x the learning rate. Record what happens to convergence in each case.</li>
+<li>Ask Claude Code to explain, in terms of what you just learned, why each variant behaved the way it did.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Why can't you skip the activation function between layers?</p>
+  <div class="options"><button class="opt" data-idx="0">It slows down training</button>
+<button class="opt" data-idx="1">Without it, stacked linear layers collapse into a single linear function, losing all expressive power</button>
+<button class="opt" data-idx="2">Activations are only needed on the output layer</button>
+<button class="opt" data-idx="3">It's only needed for classification, not regression</button></div>
+  <p class="explain">Composition of linear functions is still linear. Nonlinearity is what gives depth its power.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What does &lt;code&gt;loss.backward()&lt;/code&gt; actually compute?</p>
+  <div class="options"><button class="opt" data-idx="0">The final predictions</button>
+<button class="opt" data-idx="1">The gradients of the loss w.r.t. every parameter, via the chain rule</button>
+<button class="opt" data-idx="2">A new forward pass</button>
+<button class="opt" data-idx="3">The validation accuracy</button></div>
+  <p class="explain">Backprop populates &lt;code&gt;.grad&lt;/code&gt; on every parameter tensor; &lt;code&gt;optimizer.step()&lt;/code&gt; then uses those gradients to update weights.</p>
+</div>
+
+<div class="quiz-q" data-correct="2">
+  <p class="q-text">Your training loss is decreasing steadily but validation accuracy has been flat (or worsening) for several epochs. What should you do?</p>
+  <div class="options"><button class="opt" data-idx="0">Keep training longer, it'll fix itself</button>
+<button class="opt" data-idx="1">Increase model size</button>
+<button class="opt" data-idx="2">Stop training now (early stopping) and/or add regularization &amp;mdash; you're overfitting</button>
+<button class="opt" data-idx="3">Increase the learning rate</button></div>
+  <p class="explain">A widening train/val gap mid-training is the textbook overfitting pattern; early stopping and regularization (dropout, weight decay) directly address it.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What's the practical default optimizer to reach for first in DL work?</p>
+  <div class="options"><button class="opt" data-idx="0">Plain SGD with no momentum</button>
+<button class="opt" data-idx="1">Adam</button>
+<button class="opt" data-idx="2">Random search</button>
+<button class="opt" data-idx="3">Newton's method</button></div>
+  <p class="explain">Adam's per-parameter adaptive learning rates make it a robust default; you can switch to tuned SGD+momentum later if you need the last bit of generalization performance.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What does dropout do during training?</p>
+  <div class="options"><button class="opt" data-idx="0">Deletes bad training examples</button>
+<button class="opt" data-idx="1">Randomly zeroes a fraction of activations each forward pass to prevent co-adaptation</button>
+<button class="opt" data-idx="2">Removes entire layers permanently</button>
+<button class="opt" data-idx="3">Reduces the learning rate over time</button></div>
+  <p class="explain">Dropout is a regularizer: by randomly disabling units, it forces the network to not depend too heavily on any single neuron, improving generalization.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html" target="_blank" rel="noopener">PyTorch 60-minute blitz</a></li>
+<li><a href="https://www.3blue1brown.com/topics/neural-networks" target="_blank" rel="noopener">3Blue1Brown: Neural Networks series</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day01_ml_refresher_setup.html">&larr; Previous</a>
+    <a href="day04_05_deep_learning_architectures.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

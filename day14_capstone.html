@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 14 — Capstone: End-to-End AI Forecasting App</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#d97706">Capstone · Day 14/14</span>
+  <h1>Capstone: End-to-End AI Forecasting App</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Integrate the Deep Learning, Time Series, and Full-Stack tracks into one deployed project.</li>
+<li>Practice writing documentation that explains your own system to someone else.</li>
+<li>Leave the sprint with a real, working, publicly-accessible artifact for your portfolio.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>The capstone brief</h3>
+<p>Build and deploy a small app: a user selects or uploads a time series, the backend runs one of your Day 7-9 forecasting models to produce a forecast, an LLM-powered endpoint (reusing Day 11's RAG pattern) explains the forecast in plain language grounded in the actual numbers, and the Next.js frontend displays an interactive chart plus the explanation. Name it whatever you like &mdash; treat it as the centerpiece project for your portfolio.</p>
+<h3>Completion checklist</h3>
+<p>Data pipeline: loads/accepts a time series in a known format. Model: one forecaster from Day 7-9 (pick your best performer from the comparison table), saved as a reusable artifact. Backend: FastAPI serving both a <code>/forecast</code> endpoint and an <code>/explain</code> endpoint. Frontend: deployed Next.js app calling both, with a chart and a plain-language summary. Deployment: both frontend and backend reachable from a public URL. Documentation: a README explaining the architecture, how to run it locally, and what you'd improve with more time.</p>
+<h3>What's next after these two weeks</h3>
+<p>Two weeks gets you real, working fluency &mdash; not mastery. To keep building: enter a time series or DL competition on Kaggle to stress-test what you've learned against a leaderboard; read a few of the original papers behind what you used (Attention Is All You Need, N-BEATS, TFT); explore MLOps (experiment tracking, model versioning, monitoring for drift) now that you've shipped something once; and keep building projects &mdash; the fastest way to retain any of this is to keep using it.</p>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Build, deploy, and document the capstone.</p><ol><li>Pick your best-performing forecaster from Day 7-9's comparison table for this project.</li>
+<li>Wire up <code>/forecast</code> (returns numeric forecast + chart data) and <code>/explain</code> (RAG-style: retrieves the forecast numbers/context and asks an LLM to summarize in plain language) endpoints on your Day 10-11 FastAPI service.</li>
+<li>Build the frontend dashboard page tying it together, reusing your Day 12 patterns.</li>
+<li>Deploy both frontend and backend following Day 13's process; verify the full flow works from the public URL.</li>
+<li>Write the README: architecture diagram (even a simple text one), setup instructions, results, and honest limitations/next steps.</li>
+<li>Do a final self-review against the completion checklist above before calling it done.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What's the main goal of the capstone, structurally?</p>
+  <div class="options"><button class="opt" data-idx="0">Learn a brand-new topic not covered in the sprint</button>
+<button class="opt" data-idx="1">Integrate pieces from every prior track into one coherent, deployed system</button>
+<button class="opt" data-idx="2">Maximize model accuracy above all else</button>
+<button class="opt" data-idx="3">Avoid using anything from Days 1-13</button></div>
+  <p class="explain">The capstone's value is in integration and shipping &amp;mdash; tying together forecasting, backend, LLM explanation, and frontend into one real system.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">After finishing this 2-week sprint, what's the most reliable way to retain and deepen what you learned?</p>
+  <div class="options"><button class="opt" data-idx="0">Stop practicing until you need it again</button>
+<button class="opt" data-idx="1">Keep building projects and testing yourself against real benchmarks (e.g. Kaggle)</button>
+<button class="opt" data-idx="2">Re-read the same lesson pages repeatedly without coding</button>
+<button class="opt" data-idx="3">Move to a completely unrelated field immediately</button></div>
+  <p class="explain">Two weeks builds working fluency, not mastery; continued applied practice is what converts that into durable skill.</p>
+</div>
+  </div>
+
+  
+
+  <div class="pagenav">
+    <a class="secondary" href="day13_fullstack_deployment.html">&larr; Previous</a>
+    <a href="index.html">Back to Syllabus</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>

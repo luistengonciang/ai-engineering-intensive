@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 13 — Deployment &amp; Observability</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+  --border:#e2e8f0; --accent:#2563eb; --code-bg:#0f172a; --code-text:#e2e8f0;
+  --good:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.topbar a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.topbar .brand{font-weight:700;font-size:15px;color:var(--text);}
+.container{max-width:840px;margin:0 auto;padding:32px 24px 80px;}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#fff;letter-spacing:.02em;text-transform:uppercase;}
+h1{font-size:28px;margin:16px 0 4px;}
+.meta{color:var(--muted);font-size:14px;margin-bottom:28px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px;}
+.card h2{font-size:19px;margin-top:0;border-bottom:2px solid var(--border);padding-bottom:10px;}
+.card h3{font-size:16px;color:var(--accent);margin-bottom:6px;}
+.card ul{padding-left:20px;} .card li{margin-bottom:6px;}
+p{margin:0 0 12px;}
+pre{background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:8px;
+  overflow-x:auto;font-size:13px;line-height:1.5;margin:12px 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;}
+.exercise{border-left:4px solid var(--accent);}
+.exercise ol{padding-left:20px;} .exercise li{margin-bottom:8px;}
+.quiz-q{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border);}
+.quiz-q:last-child{border-bottom:none;}
+.q-text{font-weight:600;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{text-align:left;padding:10px 14px;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;font-size:14px;color:var(--text);transition:all .15s;}
+.opt:hover{border-color:var(--accent);}
+.opt.correct{background:#f0fdf4;border-color:var(--good);color:var(--good);font-weight:600;}
+.opt.wrong{background:#fef2f2;border-color:var(--bad);color:var(--bad);}
+.explain{display:none;margin-top:10px;font-size:13.5px;color:var(--muted);background:#f1f5f9;
+  padding:10px 12px;border-radius:8px;}
+.resources a{color:var(--accent);}
+.pagenav{display:flex;justify-content:space-between;margin-top:28px;}
+.pagenav a{padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;
+  text-decoration:none;font-weight:600;font-size:14px;}
+.pagenav a.disabled{background:var(--border);color:var(--muted);pointer-events:none;}
+.pagenav a.secondary{background:transparent;color:var(--accent);border:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">2-Week AI Intensive</span>
+  <a href="index.html">&larr; Syllabus</a>
+</div>
+<div class="container">
+  <span class="badge" style="background:#059669">Full-Stack AI · Day 13/14</span>
+  <h1>Deployment &amp; Observability</h1>
+  <div class="meta">Estimated time: 6+ hrs</div>
+
+  <div class="card">
+    <h2>Learning Objectives</h2>
+    <ul><li>Ship your backend and frontend to the public internet.</li>
+<li>Add basic observability so you'd know if something broke in production.</li>
+<li>Understand when auth actually becomes necessary.</li></ul>
+  </div>
+
+  <div class="card lesson">
+    <h2>Lesson</h2>
+    <h3>2026 default hosting choices</h3>
+<p>Frontend: <b>Vercel</b> (built for Next.js specifically, zero-config deploys from a git push). Backend: <b>Fly.io</b>, <b>Render</b>, or <b>Modal</b> for Python APIs, especially ones with GPU/ML workloads. <b>Docker</b> is worth knowing regardless of host &mdash; it's the portable packaging format that works everywhere if you outgrow a specific platform.</p>
+<pre><code># api/Dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+<h3>Environment variables &amp; secrets</h3>
+<p>Never hardcode API keys in source code. Use a <code>.env</code> file locally (excluded via <code>.gitignore</code>) and your hosting platform's secret manager in production (Vercel/Fly/Render all have one built in).</p>
+<h3>Observability</h3>
+<p>At minimum: structured logging (log requests, errors, and latency as structured JSON, not print statements). For LLM-specific calls, track latency, token usage, and cost per call &mdash; tools like <b>LangSmith</b> or <b>Helicone</b> give you this out of the box with minimal integration. <b>OpenTelemetry</b> is the vendor-neutral standard if you want traces across your whole stack, not just LLM calls.</p>
+<h3>Auth: when you actually need it</h3>
+<p>For a personal project or demo, you probably don't need auth yet. Once real users and real data are involved, reach for a managed auth provider (<b>Clerk</b>, <b>Auth.js</b>) rather than hand-rolling session/password management &mdash; auth bugs are security bugs.</p>
+<h3>A minimal CI check</h3>
+<p>Even a one-job GitHub Actions workflow that runs your tests on every push catches regressions before they reach production.</p>
+<pre><code># .github/workflows/ci.yml
+name: CI
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -r requirements.txt
+      - run: pytest</code></pre>
+  </div>
+
+  <div class="card exercise">
+    <h2>Hands-On Exercise (do this in Claude Code)</h2>
+    <p>Deploy the full stack you've built and confirm it works from a public URL.</p><ol><li>Write a Dockerfile for your FastAPI backend (or use your host's native Python buildpack if simpler) and deploy it to Fly.io or Render's free tier.</li>
+<li>Move any API keys out of source code into environment variables / your host's secret manager.</li>
+<li>Deploy your Next.js frontend to Vercel, pointing it at your deployed backend's URL.</li>
+<li>Add basic structured logging to at least your <code>/predict</code> and <code>/ask</code> endpoints (request received, response time, errors).</li>
+<li>Verify end to end from the public frontend URL, not localhost.</li></ol>
+  </div>
+
+  <div class="card">
+    <h2>Check Your Understanding</h2>
+    
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">Where should production API keys live?</p>
+  <div class="options"><button class="opt" data-idx="0">Hardcoded in the source file for simplicity</button>
+<button class="opt" data-idx="1">In environment variables / your host's secret manager, never committed to git</button>
+<button class="opt" data-idx="2">In a public README so teammates can find them</button>
+<button class="opt" data-idx="3">In the frontend JavaScript bundle</button></div>
+  <p class="explain">Hardcoded or committed secrets are a common and serious security mistake; use env vars plus your platform's secret manager.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">What's the main reason to log requests as structured JSON instead of using print statements?</p>
+  <div class="options"><button class="opt" data-idx="0">JSON looks nicer in the terminal</button>
+<button class="opt" data-idx="1">Structured logs can be queried, filtered, and monitored by observability tools; print statements can't</button>
+<button class="opt" data-idx="2">print() is slower</button>
+<button class="opt" data-idx="3">It's required by FastAPI</button></div>
+  <p class="explain">Structured logging is what makes your logs actually useful once you have real traffic &amp;mdash; you can filter by error rate, latency, endpoint, etc.</p>
+</div>
+
+<div class="quiz-q" data-correct="1">
+  <p class="q-text">For a small personal project with no real users yet, how much auth infrastructure do you need?</p>
+  <div class="options"><button class="opt" data-idx="0">A full custom-built session/password system from day one</button>
+<button class="opt" data-idx="1">Probably none yet &amp;mdash; add a managed provider (Clerk/Auth.js) once real users/data are involved</button>
+<button class="opt" data-idx="2">OAuth2 with 5 providers minimum</button>
+<button class="opt" data-idx="3">None, ever</button></div>
+  <p class="explain">Auth is easy to over-engineer early; add it when you actually have users/data to protect, and use a managed provider rather than hand-rolling it.</p>
+</div>
+  </div>
+
+  <div class="card resources"><h2>Resources</h2><ul><li><a href="https://fly.io/docs/" target="_blank" rel="noopener">Fly.io docs</a></li>
+<li><a href="https://vercel.com/docs/deployments/overview" target="_blank" rel="noopener">Vercel deployment docs</a></li></ul></div>
+
+  <div class="pagenav">
+    <a class="secondary" href="day12_fullstack_frontend.html">&larr; Previous</a>
+    <a href="day14_capstone.html">Next &rarr;</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.quiz-q').forEach(function(q){
+  var correct = parseInt(q.dataset.correct, 10);
+  var opts = q.querySelectorAll('.opt');
+  opts.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (q.dataset.answered) return;
+      q.dataset.answered = '1';
+      var idx = parseInt(btn.dataset.idx, 10);
+      if (idx === correct) { btn.classList.add('correct'); }
+      else {
+        btn.classList.add('wrong');
+        q.querySelector('.opt[data-idx="'+correct+'"]').classList.add('correct');
+      }
+      var ex = q.querySelector('.explain');
+      if (ex) ex.style.display = 'block';
+    });
+  });
+});
+</script>
+</body>
+</html>
