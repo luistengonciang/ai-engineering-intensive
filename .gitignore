@@ -47,3 +47,6 @@ Thumbs.db
 # ── Working copies ────────────────────────────────────────────────────────
 *.bak
 visuals.js.bak
+
+# ── Private drafts (LinkedIn / devlog work-in-progress) — kept local, not published ──
+devlog/
