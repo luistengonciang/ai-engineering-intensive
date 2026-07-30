@@ -10,7 +10,7 @@ matters, what number came out.
 | Module | Folder | Theme |
 |---|---|---|
 | 1 — ML Refresher | [`module-01-ml-refresher/`](module-01-ml-refresher/) | Honest evaluation: baselines, bias–variance, feature engineering, data leakage |
-| 2 — Deep Learning Foundations | [`module-02-autograd-from-scratch/`](module-02-autograd-from-scratch/) | Backprop by hand in NumPy before trusting an autograd engine |
+| 2 — Deep Learning Foundations | [`module-02-autograd-from-scratch/`](module-02-autograd-from-scratch/) | Backprop by hand in NumPy, gradient-checked, then verified against a PyTorch reimplementation |
 | 10 — Full-Stack Backend | [`module-10-fastapi-serving/`](module-10-fastapi-serving/) | Minimal FastAPI model-serving pattern |
 
 ## Running a lab

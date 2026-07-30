@@ -21,6 +21,19 @@ own folder (a benchmark result, a failed approach, a config that mattered).
 
 ## Entries
 
+### 2026-07-30 — Lab 2 completed: NumPy backprop verified against PyTorch
+**Type:** Lab
+**Where:** `labs/module-02-autograd-from-scratch/`
+**What:** Extended the NumPy-only spiral-classifier notebook to finish all
+five original lab tasks: a finite-difference gradient check (max relative
+error ≈ 5.8e-9), a PyTorch `nn.Module` reimplementation initialized from the
+identical weights and trained on the identical split for a direct comparison,
+a nonlinearity ablation, and a 3-point learning-rate sweep with written analysis.
+**Why it matters:** closes the gap the first version left open (NumPy-only,
+no autograd comparison) and is independent evidence the hand-derived backward
+pass is correct, not just plausible-looking.
+**Links:** [labs/module-02-autograd-from-scratch/README.md](labs/module-02-autograd-from-scratch/README.md)
+
 ### 2026-07-30 — Repository restructured for portfolio review
 **Type:** Infra
 **Where:** repo root
