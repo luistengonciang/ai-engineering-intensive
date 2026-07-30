@@ -1479,7 +1479,7 @@ print("is grounded in your data instead of the model's fuzzy memory.")`
       explanation: "Untrusted retrieved text may contain instructions the model follows. Treat retrieved content as data, constrain actions, and validate outputs." }
   ],
   readings: [
-    ["★ Reference solution — runnable RAG document Q&A service in this repo (projects/02-rag-qa-capstone/)", "../projects/02-rag-qa-capstone/README.md"],
+    ["★ Reference solution — runnable RAG document Q&A service in this repo (projects/02-rag-qa-capstone/)", "https://github.com/luistengonciang/ai-engineering-intensive/tree/main/projects/02-rag-qa-capstone"],
     ["Lewis et al. (2020) — Retrieval-Augmented Generation (paper)", "https://arxiv.org/abs/2005.11401"],
     ["OpenAI — Embeddings guide", "https://platform.openai.com/docs/guides/embeddings"],
     ["OWASP — Top 10 for LLM Applications (prompt injection)", "https://owasp.org/www-project-top-10-for-large-language-model-applications/"]
@@ -1882,7 +1882,7 @@ print("interval in Next.js, containerize, deploy, monitor -> capstone.")`
       explanation: "Point forecasts hide risk. Probabilistic forecasts with intervals let users make informed decisions — and communicate honestly." }
   ],
   readings: [
-    ["★ Reference solution — runnable FastAPI + Next.js capstone in this repo (projects/01-forecasting-capstone/)", "../projects/01-forecasting-capstone/README.md"],
+    ["★ Reference solution — runnable FastAPI + Next.js capstone in this repo (projects/01-forecasting-capstone/)", "https://github.com/luistengonciang/ai-engineering-intensive/tree/main/projects/01-forecasting-capstone"],
     ["Hyndman & Athanasopoulos — Forecasting: Principles and Practice (reference throughout)", "https://otexts.com/fpp3/"],
     ["Full Stack Deep Learning — course (end-to-end ML systems)", "https://fullstackdeeplearning.com/"],
     ["Chip Huyen — Designing Machine Learning Systems (book site)", "https://huyenchip.com/mlbook/"]

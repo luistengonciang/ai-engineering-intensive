@@ -11,7 +11,7 @@ Built by **Luis Tengonciang** — Ateneo de Manila University.
 
 | | |
 |---|---|
-| 🌐 **Course site** | Open [`site/index.html`](site/index.html) in any browser — no build step, no server |
+| 🌐 **Live site** | **[luistengonciang.github.io/ai-engineering-intensive](https://luistengonciang.github.io/ai-engineering-intensive/)** — or open [`site/index.html`](site/index.html) locally (no build step, no server) |
 | 🚀 **Projects** | [`projects/`](projects/) — two runnable, deployable capstones (FastAPI + Next.js forecasting, RAG document Q&A) |
 | 🧪 **Labs** | [`labs/`](labs/) — smaller hands-on exercises, one folder per module |
 | 📓 **Project log** | [`PROJECT_LOG.md`](PROJECT_LOG.md) — dated record of everything built and learned here |
