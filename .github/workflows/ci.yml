@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest httpx2   # starlette's TestClient requires httpx2
       - name: Train model artifact
         run: python train.py
       - name: Run tests
@@ -58,7 +58,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest httpx2   # starlette's TestClient requires httpx2
       - name: Run tests
         run: pytest -v
 
