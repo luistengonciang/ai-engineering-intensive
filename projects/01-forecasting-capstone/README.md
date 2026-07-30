@@ -9,7 +9,7 @@ against the Module 14 rubric (problem, data, model comparison, architecture,
 evaluation, limitations, and a model card). Use it as a template for your own.
 
 ```
-capstone-reference-solution/
+projects/01-forecasting-capstone/
 ├── backend/                 FastAPI + scikit-learn forecasting service
 │   ├── model.py             leakage-safe features + Forecaster (intervals)
 │   ├── train.py             trains + evaluates vs. a naive baseline, saves model.pkl

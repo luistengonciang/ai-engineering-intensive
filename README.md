@@ -1,6 +1,28 @@
 # AI Engineering Intensive
 
-A rigorous, interactive, source-grounded course on **Machine Learning, Deep Learning, Time Series, and AI Engineering** — expanded from the original 14-day syllabus into a full data-driven website.
+A rigorous, interactive, source-grounded course on **Machine Learning, Deep Learning, Time Series, and AI Engineering** — expanded from a 14-day syllabus into a full data-driven website, two deployable capstone applications, and a growing set of hands-on labs.
+
+Built by **Luis Tengonciang** — Ateneo de Manila University.
+
+## Quick links
+
+| | |
+|---|---|
+| 🌐 **Course site** | Open [`index.html`](index.html) in any browser — no build step, no server |
+| 🚀 **Projects** | [`projects/`](projects/) — two runnable, deployable capstones (FastAPI + Next.js forecasting, RAG document Q&A) |
+| 🧪 **Labs** | [`labs/`](labs/) — smaller hands-on exercises, one folder per module |
+| 📓 **Project log** | [`PROJECT_LOG.md`](PROJECT_LOG.md) — dated record of everything built and learned here |
+| 📦 **Legacy** | [`legacy/`](legacy/) — superseded first draft of the site, kept for history |
+
+## Skills demonstrated
+
+- **ML / DL fundamentals** — bias–variance, leakage-safe evaluation, CNNs, Transformers, backprop implemented and gradient-checked by hand
+- **Time series** — classical decomposition/ACF-PACF through ML/DL forecasting to zero-shot foundation models (Chronos, TimesFM)
+- **Backend engineering** — FastAPI services with validated schemas, health checks, and containerization (`projects/01-forecasting-capstone/`)
+- **Frontend engineering** — Next.js/TypeScript with a client/server secret boundary (`projects/01-forecasting-capstone/frontend/`)
+- **LLMs / RAG** — retrieval-augmented generation with grounding and prompt-injection guards (`projects/02-rag-qa-capstone/`)
+- **MLOps** — drift monitoring (KS test), CI (`.github/workflows/ci.yml`), Docker Compose
+- **Instructional / technical content design** — an entire course platform authored from scratch: curriculum, quizzes, an animation engine with independently-verified numbers, spaced repetition
 
 ## Open the course
 
@@ -11,8 +33,10 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 - **18 modules across 6 tracks** — ML Foundations → Deep Learning → Time Series → AI Engineering → Capstone → **Advanced Topics** (Bayesian ML, Reinforcement Learning, Generative Models, LLM Agents).
 - **64 lessons** with intuition, the underlying math (rendered with MathJax), and real code.
 - **18 interactive code playgrounds** — real Python (NumPy / SciPy / scikit-learn / **matplotlib**) that runs *in your browser* via [Pyodide](https://pyodide.org/). Several render live plots. Edit it, run it, break it.
-- **An animated visualiser** — **22 interactive panels** across five topics, each on its own page and all gathered on the hub (`visualize.html`):
+- **A PyTorch tutorial** (`pytorch.html`) — a twelve-chapter written tutorial (tensors, broadcasting, autograd, `nn.Module`, `DataLoader`, the training loop, checkpointing, GPU memory) plus four paired panels on `visualize-pytorch.html`.
+- **An animated visualiser** — **26 interactive panels** across six topics, each on its own page and all gathered on the hub (`visualize.html`):
   - *Neural networks (Days 2–3)* — a live neuron, an animated forward pass printing its own matrix arithmetic, an activation/derivative explorer, a loss inspector, backpropagation step by step with the full chain-rule derivation, and a training laboratory that trains a real MLP in-browser on five toy datasets.
+  - *PyTorch* — shape broadcasting, an autograd tape recorded and replayed, what `nn.Module` actually registers, and what each line of the training loop owns.
   - *Convolutional networks (Day 4)* — a kernel crawling across an image with the dot product spelled out term by term, a shape and receptive-field calculator, max/average pooling with gradient routing, and a filter bank producing many feature maps.
   - *Sequences & Transformers (Day 5)* — RNN gradients vanishing or exploding across time, scaled dot-product attention in four stages with the real Q/K/V matrices, multi-head attention, and sinusoidal positional encoding.
   - *Time series (Day 7)* — decomposition into trend/season/remainder, stationarity and differencing with rolling statistics, ACF and PACF correlograms with significance bands over simulated AR/MA processes, and forecasts with prediction intervals against the baselines.
@@ -24,10 +48,31 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 - **Spaced-repetition flashcards** (`flashcards.html`) auto-built from every quiz — a Leitner schedule brings hard cards back sooner.
 - **A comprehensive final exam** (`exam.html`) — 25 questions across all tracks, shuffled each attempt, scored with a per-track breakdown.
 - **Per-module notes** and **progress export/import** (JSON — modules, notes, flashcards, and project milestones) so your work survives a browser wipe.
-- **Hands-on labs + assignments with rubrics** for every module.
+- **Per-module assignments with rubrics**, built into the site itself (distinct from the repo-level `labs/` below, which holds completed exercises).
 - **110+ primary-source references** — research papers (Attention Is All You Need, ResNet, Adam, LoRA, Chronos, TimesFM, Moirai, RAG, DQN, PPO, VAE, GAN, Diffusion, ReAct…), canonical textbooks (ISLR, ESL, Goodfellow, Hyndman's *FPP3*, Sutton & Barto, Gelman's *BDA*), and official docs.
-- **Two runnable capstones** — a forecasting system (`capstone-reference-solution/`, FastAPI + Next.js + RAG + drift monitoring) and a document Q&A RAG service (`second-capstone-rag-qa/`), each with tests and CI.
+- **Two runnable capstones** (`projects/`) — a forecasting system (`01-forecasting-capstone/`, FastAPI + Next.js + RAG + drift monitoring) and a document Q&A RAG service (`02-rag-qa-capstone/`), each with tests and CI.
+- **Hands-on labs** (`labs/`) — smaller module-by-module exercises: honest evaluation and leakage on real data, a neural net's backward pass coded by hand, a FastAPI serving pattern.
 - **Progress tracking** — mark modules complete; a dashboard shows overall and per-track progress. Saved locally in your browser (nothing is sent anywhere).
+
+## Repository structure
+
+```
+.
+├── index.html, module.html/js, course-data.js, course.css   the course site (this README's "Files" table below)
+├── visualize*.html, visuals.js, visualize-page.js            the animated visualiser
+├── pytorch.html, pytorch-tutorial.js                         the PyTorch tutorial
+├── flashcards.*, exam.*, projects.html/js/-data.js           flashcards, exam, project ladder
+│
+├── projects/            runnable, deployable portfolio projects (see projects/README.md)
+│   ├── 01-forecasting-capstone/
+│   └── 02-rag-qa-capstone/
+├── labs/                smaller hands-on exercises, one folder per module (see labs/README.md)
+├── legacy/               superseded first-draft site (day01…day14.html), kept for history
+│
+├── PROJECT_LOG.md       dated log of everything built and learned here
+├── AGENTS.md            conventions for coding agents working in this repo
+└── .github/workflows/   CI — tests both capstones and syntax-checks the site's core JS
+```
 
 ## Files
 
@@ -37,14 +82,16 @@ Open **`index.html`** in any modern browser. That's it — no build step, no ser
 | `module.html` | Shell that renders any module (loads MathJax + Pyodide) |
 | `module.js` | Renders a module by `?id=` and wires up lessons, quiz, playground, progress |
 | `course-data.js` | **All course content** — the single source of truth. Edit here to add/change lessons |
-| `visualize.html` | Visualiser hub — all 22 panels, grouped by topic |
+| `visualize.html` | Visualiser hub — all 26 panels, grouped by topic |
 | `visualize-neural-networks.html` | Days 2–3 panels + neural-network reference sheet |
+| `visualize-pytorch.html` | PyTorch panels (tensors, autograd, `nn.Module`, training loop) |
 | `visualize-cnns.html` | Day 4 panels + CNN reference sheet |
 | `visualize-transformers.html` | Day 5 panels + Transformer reference sheet |
 | `visualize-time-series.html` | Day 7 panels + classical forecasting reference sheet |
 | `visualize-forecasting.html` | Days 8–9 panels + ML/foundation-model reference sheet |
 | `visuals.js` | The visualisation engine — all panels and topics, registered by id |
 | `visualize-page.js` | Shared page bootstrap, driven by `<body data-topic="…">` |
+| `pytorch.html` / `pytorch-tutorial.js` | Twelve-chapter written PyTorch tutorial |
 | `flashcards.html` / `flashcards.js` | Spaced-repetition deck built from every quiz question |
 | `exam.html` / `exam.js` | Final exam across all tracks |
 | `projects.html` / `projects.js` | Project ladder — milestone tracking, rubrics, resume-bullet generator |
@@ -66,6 +113,7 @@ Panels live in the `REG` object in `visuals.js`; topics (which panels appear on 
 | Topic | Page | Panel ids |
 |-------|------|-----------|
 | `neural-networks` | `visualize-neural-networks.html` | `neuron`, `forward`, `activations`, `loss`, `backprop`, `trainlab` |
+| `pytorch` | `visualize-pytorch.html` | `torchtensor`, `autograd`, `torchmodule`, `trainloop` |
 | `cnns` | `visualize-cnns.html` | `conv`, `convshapes`, `pooling`, `featuremaps` |
 | `transformers` | `visualize-transformers.html` | `rnn`, `attention`, `multihead`, `posenc` |
 | `time-series` | `visualize-time-series.html` | `decompose`, `stationarity`, `acfpacf`, `forecast` |
@@ -82,6 +130,21 @@ Panels live in the `REG` object in `visuals.js`; topics (which panels appear on 
 ```
 
 `module.js` then renders a **Visualize it** card linking straight there, and the module card on the landing page picks up a ◈ badge.
+
+### Adding a new project
+
+Portfolio projects (runnable apps, not exercises) go under `projects/`. Create
+`projects/NN-short-name/` with its own `README.md`, add a row to
+[`projects/README.md`](projects/README.md), and log it in
+[`PROJECT_LOG.md`](PROJECT_LOG.md). If it has a backend with tests, add a job
+to [`.github/workflows/ci.yml`](.github/workflows/ci.yml) so it gets CI too.
+
+### Adding a lab or a finding
+
+Smaller, rougher work — a script, a notebook, a benchmark result — goes under
+`labs/module-NN-short-name/` (see [`labs/README.md`](labs/README.md) for the
+pattern) or, if it doesn't warrant its own folder, straight into
+[`PROJECT_LOG.md`](PROJECT_LOG.md) as a **Finding** entry.
 
 ## Tracks
 

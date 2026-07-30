@@ -5,10 +5,10 @@ Guidance for coding agents working in this repository.
 ## What this is
 
 A self-contained, static, interactive course site on ML / Deep Learning / Time Series /
-AI Engineering, plus two runnable capstone applications. **No build step, no bundler, no
-package manager at the root.** You open `index.html` in a browser and it works. Keep it
-that way — do not introduce a framework, a build pipeline, or a `package.json` at the repo
-root without being asked.
+AI Engineering, plus two runnable capstone applications (`projects/`) and a growing set of
+hands-on labs (`labs/`). **No build step, no bundler, no package manager at the root.** You
+open `index.html` in a browser and it works. Keep it that way — do not introduce a framework,
+a build pipeline, or a `package.json` at the repo root without being asked.
 
 Everything is vanilla ES5-flavoured JavaScript, plain CSS custom properties, and hand-written
 HTML. External dependencies are loaded from CDN in `<head>` (MathJax for equations, Pyodide
@@ -33,13 +33,18 @@ flashcards.html/.js          spaced repetition, auto-built from quiz questions
 exam.html/.js                final exam
 pytorch.html + pytorch-tutorial.js
 
-capstone-reference-solution/   FastAPI + Next.js forecasting service, RAG, drift monitoring, CI
-second-capstone-rag-qa/        FastAPI document Q&A RAG service + static frontend
+projects/                        runnable, deployable portfolio projects (see projects/README.md)
+  01-forecasting-capstone/       FastAPI + Next.js forecasting service, RAG, drift monitoring, CI
+  02-rag-qa-capstone/            FastAPI document Q&A RAG service + static frontend
 
-generate_course.py       LEGACY. Generated the older day01_*.html … day14_*.html pages.
-day*.html                LEGACY output of the above; superseded by course-data.js + module.html.
-                         Not linked from index.html. Do not extend these; do not delete
-                         them without asking.
+labs/                     smaller hands-on exercises, one folder per module (see labs/README.md)
+
+legacy/                   LEGACY. generate_course.py generated day01_*.html … day14_*.html;
+                          superseded by course-data.js + module.html. Not linked from
+                          index.html. Do not extend these; do not delete them without asking.
+
+PROJECT_LOG.md            dated log of every project/lab/finding added to this repo — add an
+                          entry here whenever you finish one (see the template in that file)
 ```
 
 ## visuals.js — the important conventions
@@ -135,19 +140,22 @@ canvas, not by an exception.
 Capstone backends have real tests:
 
 ```bash
-cd capstone-reference-solution/backend && pytest      # also runs in .github/workflows/ci.yml
-cd second-capstone-rag-qa/backend && pytest
+cd projects/01-forecasting-capstone/backend && pytest   # also runs in .github/workflows/ci.yml
+cd projects/02-rag-qa-capstone/backend && pytest
 ```
 
 ## Git
 
 - Repo initialised on `main`; first commit is the whole course site + both capstones (72 files).
-- The root `.gitignore` exists for a reason: `capstone-reference-solution/backend/.venv` is
-  **224 MB of macOS-compiled wheels**. Never `git add -f` a virtualenv, `node_modules`,
+- The root `.gitignore` exists for a reason: a backend `.venv` under `projects/` can run to
+  **200+ MB of macOS-compiled wheels**. Never `git add -f` a virtualenv, `node_modules`,
   `model.pkl`, or `*.bak`. Check `git status` before staging broadly.
 - No remote is configured yet. It is intended to be pushed to GitHub as a portfolio repo.
 - The working folder lives under a path containing spaces and commas — quote paths in shell
   commands.
+- When you add a project, lab, or notable finding, add a dated entry to `PROJECT_LOG.md`
+  (template at the top of that file) — that log is the running record recruiters and future
+  sessions read to see what's here without opening every folder.
 
 ## Things that will bite you
 

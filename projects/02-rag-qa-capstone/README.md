@@ -3,7 +3,7 @@
 A complete, runnable **Retrieval-Augmented Generation** service — the Module 11 counterpart to the forecasting capstone. Ask questions; it retrieves relevant passages from a knowledge base and answers grounded in them, with citations.
 
 ```
-second-capstone-rag-qa/
+projects/02-rag-qa-capstone/
 ├── backend/
 │   ├── knowledge/           the corpus (markdown; drop in your own docs)
 │   ├── rag_qa.py            chunk -> embed (TF-IDF) -> retrieve -> ground -> answer
